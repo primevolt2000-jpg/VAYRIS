@@ -97,6 +97,8 @@ public class VoiceService extends Service {
                 }
                 public void onResults(Bundle b){
                     if(!active)return;
+                    long pauseUntil=getSharedPreferences("vayris_chat",0).getLong("voice_pause_until",0L);
+                    if(System.currentTimeMillis()<pauseUntil){scheduleListen();return;}
                     ArrayList<String> a=b.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
                     if(a!=null&&!a.isEmpty()){
                         String s=a.get(0).trim();String q=s.toLowerCase(Locale.ROOT);
