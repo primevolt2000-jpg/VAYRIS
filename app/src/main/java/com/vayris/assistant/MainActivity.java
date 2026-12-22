@@ -43,7 +43,7 @@ public class MainActivity extends Activity {
  void renderModes(){modeBar.removeAllViews();for(String m:modes){Button b=button(m);b.setTextSize(10);b.setPadding(8,2,8,2);b.setBackgroundTintList(android.content.res.ColorStateList.valueOf(activeMode.equals(m)?Color.rgb(0,125,175):Color.rgb(24,42,58)));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-2,-2);lp.setMargins(3,2,3,2);modeBar.addView(b,lp);b.setOnClickListener(v->{activeMode=m;prefs.edit().putString("mode",m).apply();renderModes();updateModeStatus();});}}
  void updateModeStatus(){modeStatus.setText("MODE  •  "+activeMode+"     |     Say: فايرس وضع المطور");}
  boolean switchModeCommand(String raw){
-  String q=raw.toLowerCase(Locale.ROOT).replace("أ","ا").replace("إ","ا").replace("آ","ا").trim();
+  String q=raw.toLowerCase(Locale.ROOT).replace("أ","ا").replace("إ","ا").replace("آ","ا").replace("ة","ه").trim();
   if(!q.startsWith("فايرس")&&!q.startsWith("vayris")&&!q.startsWith("وضع ")&&!q.startsWith("مود "))return false;
   if(!(q.contains("وضع")||q.contains("مود")||q.contains("mode")))return false;
   String m=null;
