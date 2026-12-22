@@ -163,19 +163,59 @@ public class MainActivity extends Activity {
  protected void onDetachedFromWindow(){anim.removeCallbacks(tick);super.onDetachedFromWindow();}
  }
  class ElectronBackgroundDrawable extends android.graphics.drawable.Drawable{
- Paint p=new Paint(3);float t=0;boolean started=false;float[][] stars=new float[105][3];Runnable frame=new Runnable(){public void run(){t+=.018f;invalidateSelf();scheduleSelf(this,SystemClock.uptimeMillis()+55);}};
- ElectronBackgroundDrawable(){java.util.Random random=new java.util.Random(7041);for(int i=0;i<stars.length;i++){stars[i][0]=random.nextFloat();stars[i][1]=random.nextFloat();stars[i][2]=.5f+random.nextFloat()*1.8f;}}
- public void draw(Canvas c){Rect b=getBounds();float w=b.width(),hh=b.height();p.setShader(new LinearGradient(0,0,w,hh,new int[]{Color.rgb(3,7,20),Color.rgb(8,15,37),Color.rgb(3,9,24)},null,Shader.TileMode.CLAMP));c.drawRect(b,p);p.setShader(null);
- p.setShader(new RadialGradient(w*.22f,hh*.26f,Math.max(w,hh)*.62f,new int[]{Color.argb(48,34,45,160),Color.argb(15,0,150,205),Color.TRANSPARENT},null,Shader.TileMode.CLAMP));c.drawRect(b,p);p.setShader(null);
- p.setShader(new RadialGradient(w*.82f,hh*.72f,Math.max(w,hh)*.55f,new int[]{Color.argb(36,0,130,190),Color.TRANSPARENT},null,Shader.TileMode.CLAMP));c.drawRect(b,p);p.setShader(null);
- p.setStyle(Paint.Style.FILL);for(int i=0;i<stars.length;i++){float x=(stars[i][0]*w+t*dp(1.3f+(i%3)*.35f))%w;float y=(stars[i][1]*hh+t*dp(.35f+(i%2)*.15f))%hh;int alpha=(int)(90+75*(.5+.5*Math.sin(t*2+i)));p.setColor(Color.argb(alpha,185+(i%3)*25,210,255));c.drawCircle(x,y,dp(stars[i][2]),p);}
- float[][] n=new float[18][2];for(int i=0;i<n.length;i++){double a=i*2.399963+t*.12;float rr=dp(25+(i%5)*21);n[i][0]=w*.5f+(float)Math.cos(a)*rr*2.8f;n[i][1]=hh*.48f+(float)Math.sin(a)*rr*3.8f;}
- p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(dp(.7f));for(int i=0;i<n.length;i++){int j=(i+1)%n.length;p.setColor(Color.argb(22,55,190,235));c.drawLine(n[i][0],n[i][1],n[j][0],n[j][1],p);if(i%3==0)c.drawLine(n[i][0],n[i][1],w*.5f,hh*.48f,p);}
- p.setStyle(Paint.Style.FILL);for(int i=0;i<n.length;i++){p.setColor(Color.HSVToColor(150,new float[]{(accentHue()+t*35+i*9)%360,.75f,.9f}));c.drawCircle(n[i][0],n[i][1],dp(i%4==0?2f:1.1f),p);}
- scheduleSelf(frame,SystemClock.uptimeMillis()+55);
+ final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);float time=0;boolean scheduled=false;
+ final float[][] stars=new float[92][5];final float[] nodeAngles=new float[16],nodeRadii=new float[16];
+ final Runnable frame=new Runnable(){public void run(){scheduled=false;time+=.042f;invalidateSelf();scheduleFrame();}};
+ ElectronBackgroundDrawable(){
+  java.util.Random random=new java.util.Random(7041);
+  for(int i=0;i<stars.length;i++){stars[i][0]=random.nextFloat();stars[i][1]=random.nextFloat();stars[i][2]=.45f+random.nextFloat()*1.45f;stars[i][3]=.12f+random.nextFloat()*.42f;stars[i][4]=random.nextFloat()*(float)(Math.PI*2);}
+  for(int i=0;i<nodeAngles.length;i++){nodeAngles[i]=(float)(i*2.399963);nodeRadii[i]=.22f+(i%5)*.105f;}
  }
- public void setAlpha(int a){}public void setColorFilter(android.graphics.ColorFilter f){}public int getOpacity(){return android.graphics.PixelFormat.OPAQUE;}
+ void scheduleFrame(){if(isVisible()&&!scheduled){scheduled=true;scheduleSelf(frame,SystemClock.uptimeMillis()+42);}}
+ @Override public boolean setVisible(boolean visible,boolean restart){
+  boolean changed=super.setVisible(visible,restart);
+  if(!visible){unscheduleSelf(frame);scheduled=false;}else scheduleFrame();
+  return changed;
  }
+ public void draw(Canvas c){
+  Rect b=getBounds();float w=b.width(),h=b.height();if(w<=0||h<=0)return;
+  p.setStyle(Paint.Style.FILL);p.setShader(new LinearGradient(0,0,w,h,new int[]{Color.rgb(2,5,17),Color.rgb(5,12,31),Color.rgb(3,8,23)},null,Shader.TileMode.CLAMP));c.drawRect(b,p);p.setShader(null);
+  float max=Math.max(w,h);
+  p.setShader(new RadialGradient(w*.18f,h*.24f,max*.72f,new int[]{Color.argb(66,24,45,150),Color.argb(28,0,110,174),Color.TRANSPARENT},null,Shader.TileMode.CLAMP));c.drawRect(b,p);p.setShader(null);
+  p.setShader(new RadialGradient(w*.82f,h*.70f,max*.62f,new int[]{Color.argb(48,0,104,170),Color.argb(15,34,55,150),Color.TRANSPARENT},null,Shader.TileMode.CLAMP));c.drawRect(b,p);p.setShader(null);
+  p.setShader(new RadialGradient(w*.53f,h*.43f,max*.38f,new int[]{Color.argb(17,25,92,170),Color.TRANSPARENT},null,Shader.TileMode.CLAMP));c.drawRect(b,p);p.setShader(null);
+  for(int i=0;i<stars.length;i++){
+   float x=(stars[i][0]*w+time*dp(stars[i][3]))%w;
+   float y=(stars[i][1]*h+time*dp(stars[i][3]*.22f))%h;
+   int alpha=(int)(52+125*(.5f+.5f*(float)Math.sin(time*1.7f+stars[i][4])));
+   p.setColor(Color.argb(alpha,170+(i%4)*20,205+(i%3)*15,255));
+   c.drawCircle(x,y,dp(stars[i][2]),p);
+   if(i%17==0){p.setColor(Color.argb(alpha/5,95,180,255));c.drawCircle(x,y,dp(stars[i][2]*3.2f),p);}
+  }
+  float cx=w*.5f,cy=h*.48f;
+  p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(dp(.65f));p.setColor(Color.argb(20,72,166,225));
+  for(int i=0;i<nodeAngles.length;i++){
+   float angle=nodeAngles[i]+time*.035f;float radius=dp(nodeRadii[i]*Math.min(w,h));
+   float x=cx+(float)Math.cos(angle)*radius*1.9f,y=cy+(float)Math.sin(angle)*radius*2.7f;
+   float nextAngle=nodeAngles[(i+1)%nodeAngles.length]+time*.035f;
+   float nextRadius=dp(nodeRadii[(i+1)%nodeAngles.length]*Math.min(w,h));
+   float nx=cx+(float)Math.cos(nextAngle)*nextRadius*1.9f,ny=cy+(float)Math.sin(nextAngle)*nextRadius*2.7f;
+   c.drawLine(x,y,nx,ny,p);
+   if(i%4==0)c.drawLine(x,y,cx,cy,p);
+   p.setStyle(Paint.Style.FILL);p.setColor(Color.argb(38+(i%3)*8,55,175,240));c.drawCircle(x,y,dp(i%4==0?1.7f:1.0f),p);p.setStyle(Paint.Style.STROKE);p.setColor(Color.argb(20,72,166,225));
+  }
+  float cometPhase=time%420f;
+  if(cometPhase<22f){
+   float progress=cometPhase/22f;float x=progress*w*.82f+w*.08f;float y=h*(.16f+progress*.23f);
+   p.setStrokeCap(Paint.Cap.ROUND);p.setStrokeWidth(dp(1.3f));p.setColor(Color.argb((int)(155*(1-progress)),125,215,255));c.drawLine(x-dp(30),y-dp(11),x,y,p);
+   p.setStyle(Paint.Style.FILL);p.setColor(Color.argb((int)(210*(1-progress)),220,245,255));c.drawCircle(x,y,dp(1.8f),p);
+  }
+  p.setShader(null);p.setStyle(Paint.Style.FILL);scheduleFrame();
+ }
+ public void setAlpha(int alpha){}
+ public void setColorFilter(android.graphics.ColorFilter filter){}
+ public int getOpacity(){return android.graphics.PixelFormat.OPAQUE;}
+}
  class IconButton extends View{
   String kind;Paint p=new Paint(3);boolean accent=false;IconButton(String k){super(MainActivity.this);kind=k;setLayerType(View.LAYER_TYPE_SOFTWARE,null);}
   void setAccent(boolean v){accent=v;invalidate();}
