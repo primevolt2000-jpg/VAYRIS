@@ -182,7 +182,7 @@ public class MainActivity extends Activity {
 
 boolean handleCallCommand(String raw,String q){
  String target=q.replaceFirst("^(?:عايز|عاوز|عاوزه|نفسي|ممكن|لو سمحت|من فضلك)\\s+","").trim();
- java.util.regex.Matcher m=java.util.regex.Pattern.compile("^(?:اتصل|تتصل|كلم|كلمني|رن|اعمل مكالمه)(?:لي|ني)?\\s*(.*)$").matcher(target);
+ java.util.regex.Matcher m=java.util.regex.Pattern.compile("^(?:اتصل|تتصل|كلم|اكلم|كلمني|رن|ارن|اعمل مكالمه)(?:لي|ني)?\\s*(.*)$").matcher(target);
  if(!m.find())return false;
  String who=m.group(1).trim().replaceFirst("^(?:ب|على|علي|ل|مع)\\s*","").trim();
  if(who.isEmpty()){addMessage("assistant","أتصل بمين؟ قول الاسم أو اللقب.");return true;}
@@ -206,7 +206,7 @@ boolean handleCallCommand(String raw,String q){
 void dialContact(String number,String name){try{startActivity(new Intent(Intent.ACTION_DIAL,Uri.parse("tel:"+Uri.encode(number))));addMessage("assistant","فتحت شاشة الاتصال بـ "+name+". راجع الرقم واضغط اتصال بنفسك.");}catch(Exception e){addMessage("assistant","مش قادر أفتح شاشة الاتصال دلوقتي.");}}
  boolean handleComposeMessage(String raw,String q){
   boolean whatsapp=q.contains("واتس")||q.contains("واتساب");
-  boolean messaging=whatsapp||q.contains("رسائل")||q.contains("مسجات");
+  boolean messaging=whatsapp||q.contains("رسائل")||q.contains("مسجات")||q.contains("رساله");
   if(!messaging||!(q.contains("اكتب")||q.contains("ابعت")||q.contains("ابعث")||q.contains("رساله")))return false;
   String clean=raw.replaceAll("(?i)افتح(لي)?\\s+(ال)?واتس(اب)?"," ").trim().replaceFirst("^و(?=اكتب|ابعت|ابعث)","");
   java.util.regex.Matcher first=java.util.regex.Pattern.compile("(?:اكتب|ابعت|ابعث|بعت)\\s+(?:رسالة\\s+|رساله\\s+)?(.+?)\\s+(?:ل|الى|إلى)\\s*(.+)$").matcher(clean);
@@ -223,7 +223,7 @@ void dialContact(String number,String name){try{startActivity(new Intent(Intent.
  void openMessageForContact(String contact,String body,boolean whatsapp){
   ArrayList<String> numbers=new ArrayList<>();android.database.Cursor cur=null;
   try{cur=getContentResolver().query(ContactsContract.CommonDataKinds.Phone.CONTENT_URI,new String[]{ContactsContract.CommonDataKinds.Phone.NUMBER,ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME},null,null,ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME+" ASC");
-   String wanted=normalizeArabic(contact);
+   String wanted=normalizeArabic(prefs.getString("contact_alias_"+normalizeArabic(contact),contact));
    if(cur!=null)while(cur.moveToNext()){String display=cur.getString(1);if(display!=null&&normalizeArabic(display).equals(wanted)){String number=cur.getString(0);if(number!=null&&!numbers.contains(number))numbers.add(number);}}
   }catch(Exception ignored){}finally{if(cur!=null)cur.close();}
   if(numbers.isEmpty()){addMessage("assistant","مش لاقي اسم مطابق تماماً لـ «"+contact+"». عشان مايبعتش لشخص غلط، استخدم الاسم المحفوظ في جهات الاتصال بالحروف نفسها.");return;}
@@ -235,7 +235,7 @@ void dialContact(String number,String name){try{startActivity(new Intent(Intent.
    else{Intent i=new Intent(Intent.ACTION_SENDTO,Uri.parse("smsto:"+Uri.encode(number)));i.putExtra("sms_body",body);startActivity(i);addMessage("assistant","فتحت رسالة إلى "+contact+" والنص جاهز. راجع المستلم قبل الإرسال.");}
   }catch(Exception e){addMessage("assistant","ماقدرتش أفتح المحادثة. اتأكد إن التطبيق متثبت وجرب تاني.");}
  }
- String cleanCommand(String s){String q=s.trim().replaceAll("^[،,.!؟\\s]+|[،,.!؟\\s]+$","");q=q.replaceFirst("(?i)^(يا\\s+)?(?:فايرس|vayris)[،,:\\s]+","");String n=normalizeArabic(q);String[] fillers={"ممكن ","لو سمحت ","من فضلك ","عايز ","عاوز ","عاوزه ","نفسي ","يا ريت "};boolean changed=true;while(changed){changed=false;for(String f:fillers)if(n.startsWith(normalizeArabic(f))){n=n.substring(normalizeArabic(f).length()).trim();changed=true;break;}}return n;}
+ String cleanCommand(String s){String q=s.trim().replaceAll("^[،,.!؟\\s]+|[،,.!؟\\s]+$","");q=q.replaceFirst("(?i)^(يا\\s+)?(?:فايرس|vayris)[،,:\\s]+","");String n=normalizeArabic(q);String[] fillers={"ممكن ","لو سمحت ","من فضلك ","عايز ","عاوز ","عاوزه ","نفسي ","يا ريت ","تقدر ","ينفع ","عايزك "};boolean changed=true;while(changed){changed=false;for(String f:fillers)if(n.startsWith(normalizeArabic(f))){n=n.substring(normalizeArabic(f).length()).trim();changed=true;break;}}return n;}
  String normalizeArabic(String s){return s.toLowerCase(Locale.ROOT).replace("أ","ا").replace("إ","ا").replace("آ","ا").replace("ة","ه").replace("ى","ي").replaceAll("[ًٌٍَُِّْـ]","").replaceAll("[^\\p{L}\\p{N} ]"," ").replaceAll("\\s+"," ").trim();}
  boolean isLaunchRequest(String q){String[] p={"ممكن تفتحلي ","ممكن تفتح ","ممكن تشغل ","افتحلي ","افتح ","شغللي ","شغلي ","شغل ","روح على ","روح ","ادخل على ","ادخل ","هاتلي ","هات ","عايز افتح ","عاوز افتح ","نفسي افتح ","عايز اشغل ","عاوز اشغل "};for(String x:p)if(q.startsWith(x))return true;return false;}
  boolean isNegativeLaunch(String q){return q.startsWith("متفتحش ")||q.startsWith("ما تفتحش ")||q.startsWith("ماتفتحش ")||q.startsWith("متشغلش ")||q.startsWith("ما تشغلش ")||q.startsWith("ماتشغلش ")||q.startsWith("مش عايز افتح ")||q.startsWith("مش عاوز افتح ");}
