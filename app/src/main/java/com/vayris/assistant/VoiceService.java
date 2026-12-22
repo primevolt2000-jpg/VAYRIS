@@ -39,21 +39,10 @@ public class VoiceService extends Service {
         Intent r=new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);r.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);r.putExtra(RecognizerIntent.EXTRA_LANGUAGE,"ar-EG");r.putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE,"ar-EG");r.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS,false);recognizer.startListening(r);
     }
     void runCommand(String command){
-        String q=command.toLowerCase(Locale.ROOT);String pkg=null;
-        if(q.contains("واتساب")||q.contains("whatsapp"))pkg="com.whatsapp";
-        else if(q.contains("يوتيوب")||q.contains("youtube"))pkg="com.google.android.youtube";
-        else if(q.contains("خرائط")||q.contains("maps"))pkg="com.google.android.apps.maps";
-        else if(q.contains("متصفح")||q.contains("browser")||q.contains("chrome"))pkg="com.android.chrome";
-        if(pkg!=null){
-            Intent launch=getPackageManager().getLaunchIntentForPackage(pkg);
-            if(launch!=null){launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);try{startActivity(launch);}catch(Exception ignored){notifyUser("أندرويد منع فتح التطبيق. افتح فايرس وجرب تاني.");}}
-            else notifyUser("التطبيق ده مش متثبت عندك.");
-        } else {
-            Intent chat=new Intent(this,MainActivity.class);
-            chat.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_SINGLE_TOP|Intent.FLAG_ACTIVITY_CLEAR_TOP);
-            chat.putExtra("voice_command",command);
-            try{startActivity(chat);}catch(Exception e){notifyUser("سمعت أمرك. افتح فايرس عشان أكمله.");}
-        }
+        Intent chat=new Intent(this,MainActivity.class);
+        chat.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_SINGLE_TOP|Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        chat.putExtra("voice_command",command);
+        try{startActivity(chat);}catch(Exception e){notifyUser("سمعت أمرك. افتح فايرس عشان أنفذه.");}
     }
     void notifyUser(String message){
         Intent open=new Intent(this,MainActivity.class);PendingIntent pi=PendingIntent.getActivity(this,1,open,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
