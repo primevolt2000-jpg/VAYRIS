@@ -17,7 +17,7 @@ import java.net.*;
 import java.util.*;
 
 public class MainActivity extends Activity {
- LinearLayout root,messages;EditText input;View voiceControl;ScrollView scroll;TextView status,modeStatus,telemetry,thinkingView;JSONArray history=new JSONArray();TextToSpeech tts;boolean busy=false,speakNextReply=false;Handler uiHandler=new Handler(Looper.getMainLooper());Runnable thinkingAnim;int thinkingFrame=0;
+ LinearLayout root,messages;EditText input;View voiceControl;ScrollView scroll;TextView status,modeStatus,telemetry,thinkingView,brandTitle;JSONArray history=new JSONArray();TextToSpeech tts;boolean busy=false,speakNextReply=false;Handler uiHandler=new Handler(Looper.getMainLooper());Runnable thinkingAnim;int thinkingFrame=0;
  final int REQ=7;int cyan=Color.rgb(0,205,255);SharedPreferences prefs;String activeMode="TONY";
  final String[] modes={"TONY","INTERNET","OFFLINE","STUDY","DEVELOPER","FOCUS"};
  String pendingComposeContact=null;boolean pendingComposeWhatsapp=false;
@@ -28,16 +28,16 @@ public class MainActivity extends Activity {
  void build(){
   root=new LinearLayout(this);root.setOrientation(1);root.setBackground(new ElectronBackgroundDrawable());setContentView(root);
   LinearLayout header=new LinearLayout(this);header.setGravity(Gravity.CENTER_VERTICAL);header.setPadding(18,12,18,12);root.addView(header,new LinearLayout.LayoutParams(-1,(int)dp(84)));
-  header.addView(new BrainMark(52),new LinearLayout.LayoutParams((int)dp(60),(int)dp(60)));
+  header.addView(new NetworkMark(52),new LinearLayout.LayoutParams((int)dp(60),(int)dp(60)));
   LinearLayout brand=new LinearLayout(this);brand.setOrientation(1);brand.setPadding(12,0,0,0);header.addView(brand,new LinearLayout.LayoutParams(0,-2,1));
-  TextView title=label("VAYRIS",19,Color.WHITE);title.setTypeface(Typeface.create("sans-serif-black",Typeface.BOLD));title.setPadding(0,0,0,1);brand.addView(title);
+  brandTitle=label(prefs.getString("assistant_name","VAYRIS"),19,Color.WHITE);brandTitle.setTypeface(Typeface.create("sans-serif-black",Typeface.BOLD));brandTitle.setPadding(0,0,0,1);brand.addView(brandTitle);
   status=label("●  "+modeArabic()+"  /  SYSTEM ONLINE",9,Color.rgb(0,205,226));status.setPadding(0,1,0,0);brand.addView(status);
   IconButton settings=new IconButton("settings");header.addView(settings,new LinearLayout.LayoutParams((int)dp(50),(int)dp(50)));settings.setOnClickListener(v->showSystemInfo());
   View divider=new View(this);divider.setBackgroundColor(Color.rgb(28,43,59));root.addView(divider,new LinearLayout.LayoutParams(-1,1));
   scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.setVerticalScrollBarEnabled(false);messages=new LinearLayout(this);messages.setOrientation(1);messages.setPadding(18,18,18,20);scroll.addView(messages);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
   if(history.length()==0){
    LinearLayout welcome=new LinearLayout(this);welcome.setOrientation(1);welcome.setGravity(Gravity.CENTER);welcome.setPadding(18,0,18,22);messages.addView(welcome,new LinearLayout.LayoutParams(-1,0,1));
-   View orb=new BrainMark(116);
+   View orb=new NetworkMark(116);
    LinearLayout.LayoutParams op=new LinearLayout.LayoutParams((int)dp(132),(int)dp(132));op.bottomMargin=23;welcome.addView(orb,op);
    TextView hello=label("جاهز أبدأ.",26,Color.WHITE);hello.setGravity(Gravity.CENTER);hello.setTypeface(Typeface.create("sans-serif-medium",Typeface.BOLD));hello.setPadding(0,0,0,7);welcome.addView(hello);
    TextView sub=label("مساعدك الشخصي، تحت أمرك",13,Color.rgb(139,158,179));sub.setGravity(Gravity.CENTER);sub.setPadding(0,0,0,22);welcome.addView(sub);
@@ -55,28 +55,32 @@ public class MainActivity extends Activity {
   TextView footer=label("V A Y R I S     •     PERSONAL ASSISTANT",8,Color.rgb(75,99,123));footer.setGravity(Gravity.CENTER);footer.setPadding(0,9,0,0);bottom.addView(footer);
  }
 
- class BrainMark extends View{
-  Paint p=new Paint(3);float phase=0;Handler anim=new Handler(Looper.getMainLooper());Runnable tick=new Runnable(){public void run(){phase+=.075f;invalidate();anim.postDelayed(this,45);}};
-  BrainMark(int size){super(MainActivity.this);setLayerType(View.LAYER_TYPE_SOFTWARE,null);if(size>=80)anim.post(tick);}
-  protected void onDraw(Canvas c){float x=getWidth()/2f,y=getHeight()/2f,r=Math.min(getWidth(),getHeight())*.43f;
-   p.setStyle(Paint.Style.FILL);p.setColor(Color.HSVToColor(38,new float[]{(185+phase*24)%360,0.9f,1f}));c.drawCircle(x,y,r*1.25f,p);
-   p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(dp(1.2f));p.setColor(Color.HSVToColor(new float[]{(188+phase*22)%360,0.9f,0.8f}));c.drawCircle(x,y,r*1.12f,p);
-   p.setStyle(Paint.Style.FILL);p.setColor(Color.rgb(7,30,46));c.drawCircle(x,y,r,p);
-   p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(dp(1.5f));p.setStrokeCap(Paint.Cap.ROUND);p.setColor(Color.HSVToColor(new float[]{(185+phase*28)%360,0.85f,1f}));
-   Path left=new Path();left.moveTo(x,y-r*.72f);left.cubicTo(x-r*.65f,y-r*.9f,x-r*.95f,y-r*.25f,x-r*.72f,y+r*.12f);left.cubicTo(x-r*.95f,y+r*.72f,x-r*.25f,y+r*.9f,x,y+r*.55f);
-   Path right=new Path();right.moveTo(x,y-r*.72f);right.cubicTo(x+r*.65f,y-r*.9f,x+r*.95f,y-r*.25f,x+r*.72f,y+r*.12f);right.cubicTo(x+r*.95f,y+r*.72f,x+r*.25f,y+r*.9f,x,y+r*.55f);c.drawPath(left,p);c.drawPath(right,p);
-   for(int i=0;i<7;i++){float a=(float)(i*Math.PI/3.2+phase),rad=r*(.35f+(i%3)*.12f);float nx=x+(float)Math.cos(a)*rad,ny=y+(float)Math.sin(a)*rad;p.setStyle(Paint.Style.FILL);p.setColor(Color.HSVToColor(new float[]{(180+phase*35+i*19)%360,0.8f,1f}));c.drawCircle(nx,ny,dp(2.1f),p);p.setStyle(Paint.Style.STROKE);p.setColor(Color.argb(125,0,210,255));c.drawLine(x,y,nx,ny,p);}
-  }
-  protected void onDetachedFromWindow(){anim.removeCallbacks(tick);super.onDetachedFromWindow();}
+ class NetworkMark extends View{
+ Paint p=new Paint(3);float phase=0;Handler anim=new Handler(Looper.getMainLooper());Runnable tick=new Runnable(){public void run(){phase+=.045f;invalidate();anim.postDelayed(this,55);}};
+ NetworkMark(int size){super(MainActivity.this);setLayerType(View.LAYER_TYPE_SOFTWARE,null);if(size>=48)anim.post(tick);}
+ protected void onDraw(Canvas c){float x=getWidth()/2f,y=getHeight()/2f,r=Math.min(getWidth(),getHeight())*.43f;
+ p.setStyle(Paint.Style.FILL);p.setShader(new RadialGradient(x,y,r*1.5f,new int[]{Color.argb(95,0,178,255),Color.argb(20,0,95,180),Color.TRANSPARENT},null,Shader.TileMode.CLAMP));c.drawCircle(x,y,r*1.5f,p);p.setShader(null);
+ p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(dp(1.1f));p.setColor(Color.HSVToColor(new float[]{(190+phase*24)%360,.9f,1f}));c.drawCircle(x,y,r*.96f,p);c.drawCircle(x,y,r*.72f,p);c.drawCircle(x,y,r*.43f,p);
+ Path hex=new Path();for(int i=0;i<6;i++){double a=Math.PI*2*i/6+phase*.08;float nx=x+(float)Math.cos(a)*r*.84f,ny=y+(float)Math.sin(a)*r*.84f;if(i==0)hex.moveTo(nx,ny);else hex.lineTo(nx,ny);}hex.close();c.drawPath(hex,p);
+ float[][] nodes=new float[12][2];for(int i=0;i<12;i++){double a=i*Math.PI/6+phase*(i%2==0?.18:-.13);float rad=r*(.25f+(i%3)*.2f);nodes[i][0]=x+(float)Math.cos(a)*rad;nodes[i][1]=y+(float)Math.sin(a)*rad;}
+ p.setStrokeWidth(dp(1.15f));for(int i=0;i<12;i++){int j=(i+1)%12;p.setColor(Color.HSVToColor(135,new float[]{(185+phase*26+i*7)%360,.85f,1f}));c.drawLine(nodes[i][0],nodes[i][1],nodes[j][0],nodes[j][1],p);if(i%2==0)c.drawLine(x,y,nodes[i][0],nodes[i][1],p);}
+ p.setStyle(Paint.Style.FILL);for(int i=0;i<12;i++){float pulse=(float)(.7+Math.sin(phase*2+i)*.25);p.setColor(Color.HSVToColor(new float[]{(180+phase*30+i*13)%360,.8f,1f}));c.drawCircle(nodes[i][0],nodes[i][1],dp(2.2f)*pulse,p);}p.setColor(Color.WHITE);c.drawCircle(x,y,dp(2.8f),p);
+ }
+ protected void onDetachedFromWindow(){anim.removeCallbacks(tick);super.onDetachedFromWindow();}
  }
  class ElectronBackgroundDrawable extends android.graphics.drawable.Drawable{
-  Paint p=new Paint(3);float t=0;Runnable frame=new Runnable(){public void run(){t+=.035f;invalidateSelf();scheduleSelf(this,System.currentTimeMillis()+40);}};
-  ElectronBackgroundDrawable(){}
-  public void draw(Canvas c){Rect b=getBounds();float w=b.width(),hh=b.height();c.drawColor(Color.rgb(6,12,22));
-   p.setStyle(Paint.Style.FILL);for(int i=0;i<30;i++){double a=i*2.399963;float base=35+(i%6)*23;float x=(float)(w*.5+Math.cos(a+t*(.35+i%3*.08))*base*2.1);float y=(float)(hh*.5+Math.sin(a+t*(.4+i%4*.06))*base*3.2);if(x<0||x>w||y<0||y>hh)continue;p.setColor(Color.argb(20,0,170,220));c.drawCircle(x,y,dp(10),p);p.setColor(Color.HSVToColor(190,new float[]{(175+t*38+i*11)%360,0.82f,1f}));c.drawCircle(x,y,dp(i%3==0?2.1f:1.2f),p);}
-   p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(dp(1));for(int j=0;j<5;j++){float yy=(hh*(j+1)/6f)+(float)Math.sin(t+j)*dp(9);p.setColor(Color.HSVToColor(24,new float[]{(180+t*25+j*20)%360,0.8f,0.8f}));c.drawLine(0,yy,w,yy,p);}scheduleSelf(frame,SystemClock.uptimeMillis()+40);
-  }
-  public void setAlpha(int a){}public void setColorFilter(android.graphics.ColorFilter f){}public int getOpacity(){return android.graphics.PixelFormat.OPAQUE;}
+ Paint p=new Paint(3);float t=0;float[][] stars=new float[105][3];Runnable frame=new Runnable(){public void run(){t+=.018f;invalidateSelf();scheduleSelf(this,SystemClock.uptimeMillis()+55);}};
+ ElectronBackgroundDrawable(){java.util.Random random=new java.util.Random(7041);for(int i=0;i<stars.length;i++){stars[i][0]=random.nextFloat();stars[i][1]=random.nextFloat();stars[i][2]=.5f+random.nextFloat()*1.8f;}}
+ public void draw(Canvas c){Rect b=getBounds();float w=b.width(),hh=b.height();p.setShader(new LinearGradient(0,0,w,hh,new int[]{Color.rgb(3,7,20),Color.rgb(8,15,37),Color.rgb(3,9,24)},null,Shader.TileMode.CLAMP));c.drawRect(b,p);p.setShader(null);
+ p.setShader(new RadialGradient(w*.22f,hh*.26f,Math.max(w,hh)*.62f,new int[]{Color.argb(48,34,45,160),Color.argb(15,0,150,205),Color.TRANSPARENT},null,Shader.TileMode.CLAMP));c.drawRect(b,p);p.setShader(null);
+ p.setShader(new RadialGradient(w*.82f,hh*.72f,Math.max(w,hh)*.55f,new int[]{Color.argb(36,0,130,190),Color.TRANSPARENT},null,Shader.TileMode.CLAMP));c.drawRect(b,p);p.setShader(null);
+ p.setStyle(Paint.Style.FILL);for(int i=0;i<stars.length;i++){float x=(stars[i][0]*w+(float)Math.sin(t+i)*dp(5)+w)%w;float y=(stars[i][1]*hh+(float)Math.cos(t*.7f+i)*dp(4)+hh)%hh;int alpha=(int)(90+75*(.5+.5*Math.sin(t*2+i)));p.setColor(Color.argb(alpha,185+(i%3)*25,210,255));c.drawCircle(x,y,dp(stars[i][2]),p);}
+ float[][] n=new float[18][2];for(int i=0;i<n.length;i++){double a=i*2.399963+t*.12;float rr=dp(25+(i%5)*21);n[i][0]=w*.5f+(float)Math.cos(a)*rr*2.8f;n[i][1]=hh*.48f+(float)Math.sin(a)*rr*3.8f;}
+ p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(dp(.7f));for(int i=0;i<n.length;i++){int j=(i+1)%n.length;p.setColor(Color.argb(22,55,190,235));c.drawLine(n[i][0],n[i][1],n[j][0],n[j][1],p);if(i%3==0)c.drawLine(n[i][0],n[i][1],w*.5f,hh*.48f,p);}
+ p.setStyle(Paint.Style.FILL);for(int i=0;i<n.length;i++){p.setColor(Color.HSVToColor(150,new float[]{(185+t*35+i*9)%360,.75f,.9f}));c.drawCircle(n[i][0],n[i][1],dp(i%4==0?2f:1.1f),p);}
+ scheduleSelf(frame,SystemClock.uptimeMillis()+55);
+ }
+ public void setAlpha(int a){}public void setColorFilter(android.graphics.ColorFilter f){}public int getOpacity(){return android.graphics.PixelFormat.OPAQUE;}
  }
  class IconButton extends View{
   String kind;Paint p=new Paint(3);boolean accent=false;IconButton(String k){super(MainActivity.this);kind=k;setLayerType(View.LAYER_TYPE_SOFTWARE,null);}
@@ -122,7 +126,7 @@ public class MainActivity extends Activity {
  void showThinking(){thinkingFrame=0;LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER_VERTICAL);row.setPadding(0,12,0,12);thinkingView=label("فايرس بيحلل طلبك",12,Color.rgb(0,210,236));thinkingView.setPadding(12,8,12,8);thinkingView.setBackground(round(Color.rgb(17,29,43),15));row.addView(thinkingView);messages.addView(row);thinkingAnim=new Runnable(){public void run(){if(thinkingView==null)return;thinkingFrame=(thinkingFrame+1)%4;String dots=thinkingFrame==0?"":thinkingFrame==1?".":thinkingFrame==2?"..":"...";thinkingView.setText("فايرس بيحلل طلبك"+dots);uiHandler.postDelayed(this,300);}};uiHandler.postDelayed(thinkingAnim,120);scroll.post(()->scroll.fullScroll(View.FOCUS_DOWN));}
  void removeThinking(){if(thinkingAnim!=null)uiHandler.removeCallbacks(thinkingAnim);if(thinkingView!=null){((android.view.ViewGroup)thinkingView.getParent()).removeView(thinkingView);thinkingView=null;}}
  void renderHistory(){messages.removeAllViews();for(int i=0;i<history.length();i++){JSONObject o=history.optJSONObject(i);if(o!=null)addBubble(o.optString("role"),o.optString("content"));}scroll.post(()->scroll.fullScroll(View.FOCUS_DOWN));}
- void addBubble(String role,String content){boolean user="user".equals(role);LinearLayout line=new LinearLayout(this);line.setGravity(user?Gravity.RIGHT:Gravity.LEFT);line.setPadding(0,5,0,5);if(!user){View badge=new BrainMark(30);LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams((int)dp(36),(int)dp(36));bp.setMargins(0,2,(int)dp(8),0);line.addView(badge,bp);}TextView t=label(content,15,Color.rgb(233,240,247));t.setLineSpacing((int)dp(3),1.0f);t.setPadding((int)dp(15),(int)dp(12),(int)dp(15),(int)dp(12));t.setMaxWidth((int)(getResources().getDisplayMetrics().widthPixels*.79f));t.setBackground(round(user?Color.rgb(30,48,67):Color.rgb(16,26,39),18));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-2,-2);lp.setMargins(0,2,0,2);line.addView(t,lp);messages.addView(line,new LinearLayout.LayoutParams(-1,-2));}
+ void addBubble(String role,String content){boolean user="user".equals(role);LinearLayout line=new LinearLayout(this);line.setGravity(user?Gravity.RIGHT:Gravity.LEFT);line.setPadding(0,5,0,5);if(!user){View badge=new NetworkMark(30);LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams((int)dp(36),(int)dp(36));bp.setMargins(0,2,(int)dp(8),0);line.addView(badge,bp);}TextView t=label(content,15,Color.rgb(233,240,247));t.setLineSpacing((int)dp(3),1.0f);t.setPadding((int)dp(15),(int)dp(12),(int)dp(15),(int)dp(12));t.setMaxWidth((int)(getResources().getDisplayMetrics().widthPixels*.79f));t.setBackground(round(user?Color.rgb(30,48,67):Color.rgb(16,26,39),18));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-2,-2);lp.setMargins(0,2,0,2);line.addView(t,lp);messages.addView(line,new LinearLayout.LayoutParams(-1,-2));}
  void addMessage(String role,String content){try{JSONObject o=new JSONObject();o.put("role",role);o.put("content",content);history.put(o);if(history.length()==1&&messages!=null)messages.removeAllViews();while(history.length()>40){JSONArray n=new JSONArray();for(int i=1;i<history.length();i++)n.put(history.get(i));history=n;}saveHistory();addBubble(role,content);if("assistant".equals(role)&&speakNextReply){speakNextReply=false;if(tts!=null)tts.speak(content,TextToSpeech.QUEUE_FLUSH,null,"vayris_voice_reply");}scroll.post(()->scroll.fullScroll(View.FOCUS_DOWN));}catch(Exception ignored){}}
  void saveHistory(){prefs.edit().putString("history",history.toString()).apply();}
  void loadHistory(){try{history=new JSONArray(prefs.getString("history","[]"));}catch(Exception e){history=new JSONArray();}}
