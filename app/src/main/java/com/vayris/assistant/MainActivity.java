@@ -41,18 +41,46 @@ public class MainActivity extends Activity {
  }
  android.graphics.drawable.GradientDrawable round(int color,int radius){android.graphics.drawable.GradientDrawable d=new android.graphics.drawable.GradientDrawable();d.setColor(color);d.setCornerRadius(radius);return d;}
  void renderModes(){modeBar.removeAllViews();for(String m:modes){Button b=button(m);b.setTextSize(10);b.setPadding(8,2,8,2);b.setBackgroundTintList(android.content.res.ColorStateList.valueOf(activeMode.equals(m)?Color.rgb(0,125,175):Color.rgb(24,42,58)));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-2,-2);lp.setMargins(3,2,3,2);modeBar.addView(b,lp);b.setOnClickListener(v->{activeMode=m;prefs.edit().putString("mode",m).apply();renderModes();updateModeStatus();});}}
- void updateModeStatus(){String desc="TONY • General assistant";if(activeMode.equals("INTERNET"))desc="INTERNET • Wikipedia search inside VAYRIS";if(activeMode.equals("OFFLINE"))desc="OFFLINE • Limited local fallback; no cloud AI";if(activeMode.equals("STUDY"))desc="STUDY • Step-by-step explanations and quizzes";if(activeMode.equals("DEVELOPER"))desc="DEVELOPER • Code, debugging and technical help";if(activeMode.equals("FOCUS"))desc="FOCUS • Short plans and distraction-free tasks";modeStatus.setText(desc);}
+ void updateModeStatus(){modeStatus.setText("MODE  •  "+activeMode+"     |     Say: فايرس وضع المطور");}
+ boolean switchModeCommand(String raw){
+  String q=raw.toLowerCase(Locale.ROOT).replace("أ","ا").replace("إ","ا").replace("آ","ا").trim();
+  if(!q.startsWith("فايرس")&&!q.startsWith("vayris"))return false;
+  if(!(q.contains("وضع")||q.contains("مود")||q.contains("mode")))return false;
+  String m=null;
+  if(q.contains("توني")||q.contains("tony")||q.contains("عام"))m="TONY";
+  else if(q.contains("انترنت")||q.contains("internet")||q.contains("ويب"))m="INTERNET";
+  else if(q.contains("اوفلاين")||q.contains("offline")||q.contains("بدون انترنت"))m="OFFLINE";
+  else if(q.contains("دراسه")||q.contains("study"))m="STUDY";
+  else if(q.contains("مطور")||q.contains("developer")||q.contains("برمجه"))m="DEVELOPER";
+  else if(q.contains("تركيز")||q.contains("focus"))m="FOCUS";
+  if(m==null){addMessage("assistant","حدد الوضع: توني، إنترنت، أوفلاين، دراسة، مطور، أو تركيز.");return true;}
+  activeMode=m;prefs.edit().putString("mode",m).apply();updateModeStatus();addMessage("assistant","تم تفعيل وضع "+m+".");return true;
+ }
  void renderHistory(){messages.removeAllViews();for(int i=0;i<history.length();i++){JSONObject o=history.optJSONObject(i);if(o!=null)addBubble(o.optString("role"),o.optString("content"));}scroll.post(()->scroll.fullScroll(View.FOCUS_DOWN));}
  void addBubble(String role,String content){boolean user="user".equals(role);TextView t=label((user?"YOU":"VAYRIS")+"\n"+content,15,user?Color.WHITE:cyan);t.setBackgroundColor(user?Color.rgb(18,35,50):Color.rgb(7,20,32));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.setMargins(0,5,0,5);messages.addView(t,lp);}
  void addMessage(String role,String content){try{JSONObject o=new JSONObject();o.put("role",role);o.put("content",content);history.put(o);while(history.length()>40){JSONArray n=new JSONArray();for(int i=1;i<history.length();i++)n.put(history.get(i));history=n;}saveHistory();addBubble(role,content);scroll.post(()->scroll.fullScroll(View.FOCUS_DOWN));}catch(Exception ignored){}}
  void saveHistory(){prefs.edit().putString("history",history.toString()).apply();}
  void loadHistory(){try{history=new JSONArray(prefs.getString("history","[]"));}catch(Exception e){history=new JSONArray();}}
- void sendMessage(){if(busy)return;String s=input.getText().toString().trim();if(s.isEmpty())return;input.setText("");((InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(input.getWindowToken(),0);addMessage("user",s);
- if(activeMode.equals("INTERNET")){searchWikipedia(s);return;}
- if(activeMode.equals("OFFLINE")){String q=s.toLowerCase(Locale.ROOT);String answer;if(q.contains("مساعدة")||q.contains("help"))answer="أنا VAYRIS Offline. أعمل دون اتصال، لكن هذا الوضع محدود وليس نموذج ذكاء اصطناعي محليًا كاملًا بعد. المحادثة الذكية تحتاج اتصالًا ومفتاح Hugging Face.";else answer="وصلتني رسالتك. وضع Offline الحالي احتياطي محدود ولا يشغّل نموذجًا لغويًا محليًا بعد. فعّل Tony عند توفر الإنترنت لاستخدام الذكاء الاصطناعي.";addMessage("assistant",answer);return;}
+ void sendMessage(){if(busy)return;String s=input.getText().toString().trim();if(s.isEmpty())return;input.setText("");((InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(input.getWindowToken(),0);addMessage("user",s);if(switchModeCommand(s))return;
+ if(activeMode.equals("INTERNET")){openWebSearch(s);return;}
+ if(activeMode.equals("OFFLINE")){addMessage("assistant",offlineReply(s));return;}
  if(AiClient.getToken(this)==null){addMessage("assistant","I need an AI connection first. Open AI SETTINGS and add your Hugging Face token. Keep it private.");tokenDialog();return;}
  busy=true;status.setText("THINKING • "+activeMode);AiClient.send(this,history,activeMode,(answer,error)->runOnUiThread(()->{busy=false;if(error!=null){status.setText("AI CONNECTION ISSUE");addMessage("assistant","I couldn't reach the AI service: "+error+"\nNo paid fallback will be used.");}else{status.setText("AI READY • "+activeMode);addMessage("assistant",answer);if(tts!=null)tts.speak(answer,TextToSpeech.QUEUE_ADD,null,"vayris_reply");}}));}
 
+ void openWebSearch(String query){
+  try{Intent i=new Intent(Intent.ACTION_WEB_SEARCH);i.putExtra("query",query);startActivity(i);}
+  catch(Exception e){try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://www.google.com/search?q="+URLEncoder.encode(query,"UTF-8"))));}catch(Exception x){addMessage("assistant","تعذر فتح المتصفح. تحقق من وجود متصفح على الجهاز.");return;}}
+  addMessage("assistant","فتحت البحث على الويب في المتصفح. نتائج البحث ستظهر خارجه.");
+ }
+ String offlineReply(String raw){
+  String q=raw.toLowerCase(Locale.ROOT).trim();
+  if(q.matches(".*(السلام عليكم|ازيك|اهلا|مرحبا|hello|hi).*"))return "وعليكم السلام. أنا VAYRIS في وضع Offline. أقدر أنفذ أوامر محلية بسيطة من غير اتصال.";
+  if(q.contains("الوقت")||q.contains("الساعه")||q.contains("time"))return "الوقت الآن: "+new java.text.SimpleDateFormat("HH:mm",Locale.getDefault()).format(new Date());
+  if(q.contains("التاريخ")||q.contains("النهارده")||q.contains("date"))return "تاريخ اليوم: "+new java.text.SimpleDateFormat("EEEE، dd MMMM yyyy",new Locale("ar")).format(new Date());
+  if(q.contains("الأوضاع")||q.contains("الاوضاع")||q.contains("help")||q.contains("مساعدة"))return "الأوامر المتاحة: فايرس وضع توني / إنترنت / أوفلاين / دراسة / مطور / تركيز. في Offline أقدر أعرض الوقت والتاريخ وأجاوب على التحيات وأبدّل الأوضاع. المحادثة الحرة تحتاج نموذجًا محليًا أو اتصالًا.";
+  if(q.matches(".*(شكرا|متشكر|thanks).*"))return "العفو. أنا جاهز للأوامر المحلية.";
+  return "استلمت رسالتك، لكن وضع Offline الحالي لا يحتوي نموذج لغة محليًا؛ لذلك لا أقدر أعمل محادثة ذكية كاملة من غير اتصال. جرّب: الوقت، التاريخ، المساعدة، أو أمر تغيير الوضع.";
+ }
  void searchWikipedia(String query){
   busy=true;status.setText("SEARCHING • WIKIPEDIA");
   new Thread(()->{
