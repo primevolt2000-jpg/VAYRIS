@@ -34,7 +34,19 @@ public class MainActivity extends Activity {
    else Toast.makeText(MainActivity.this,message,Toast.LENGTH_LONG).show();
   }
  }};
- @Override public void onCreate(Bundle b){super.onCreate(b);getWindow().setStatusBarColor(Color.rgb(33,33,33));getWindow().setNavigationBarColor(Color.rgb(33,33,33));prefs=getSharedPreferences("vayris_chat",0);cyan=new int[]{Color.rgb(0,205,255),Color.rgb(174,110,255),Color.rgb(70,230,170)}[Math.max(0,Math.min(2,prefs.getInt("accent_choice",0)))];loadHistory();registerReceiver(voiceStatusReceiver,new IntentFilter("com.vayris.assistant.VOICE_STATUS"));voiceStatusRegistered=true;activeMode=prefs.getString("mode","TONY");if(!Arrays.asList(modes).contains(activeMode))activeMode="TONY";build();tts=new TextToSpeech(this,s->{if(s==TextToSpeech.SUCCESS){int languageResult=tts.setLanguage(new Locale("ar","EG"));if(languageResult==TextToSpeech.LANG_MISSING_DATA||languageResult==TextToSpeech.LANG_NOT_SUPPORTED){int fallback=tts.setLanguage(new Locale("ar"));if(fallback==TextToSpeech.LANG_MISSING_DATA||fallback==TextToSpeech.LANG_NOT_SUPPORTED)tts.setLanguage(Locale.getDefault());}applySavedVoice();if(prefs.getBoolean("startup_greeting",true)&&(getIntent()==null||!getIntent().hasExtra("voice_command")))uiHandler.postDelayed(()->speak("تحت أمرك يا بويكا."),650);}});handleVoiceIntent(getIntent());}
+ @Override public void onCreate(Bundle b){super.onCreate(b);getWindow().setStatusBarColor(Color.rgb(33,33,33));getWindow().setNavigationBarColor(Color.rgb(33,33,33));prefs=getSharedPreferences("vayris_chat",0);cyan=new int[]{Color.rgb(0,205,255),Color.rgb(174,110,255),Color.rgb(70,230,170)}[Math.max(0,Math.min(2,prefs.getInt("accent_choice",0)))];loadHistory();if(Build.VERSION.SDK_INT>=33)registerReceiver(voiceStatusReceiver,new IntentFilter("com.vayris.assistant.VOICE_STATUS"),Context.RECEIVER_NOT_EXPORTED);else registerReceiver(voiceStatusReceiver,new IntentFilter("com.vayris.assistant.VOICE_STATUS"));voiceStatusRegistered=true;activeMode=prefs.getString("mode","TONY");if(!Arrays.asList(modes).contains(activeMode))activeMode="TONY";build();applySystemInsets();tts=new TextToSpeech(this,s->{if(s==TextToSpeech.SUCCESS){int languageResult=tts.setLanguage(new Locale("ar","EG"));if(languageResult==TextToSpeech.LANG_MISSING_DATA||languageResult==TextToSpeech.LANG_NOT_SUPPORTED){int fallback=tts.setLanguage(new Locale("ar"));if(fallback==TextToSpeech.LANG_MISSING_DATA||fallback==TextToSpeech.LANG_NOT_SUPPORTED)tts.setLanguage(Locale.getDefault());}applySavedVoice();if(prefs.getBoolean("startup_greeting",true)&&(getIntent()==null||!getIntent().hasExtra("voice_command")))uiHandler.postDelayed(()->speak("تحت أمرك يا بويكا."),650);}});handleVoiceIntent(getIntent());}
+ void applySystemInsets(){
+  if(Build.VERSION.SDK_INT>=30){
+   getWindow().setDecorFitsSystemWindows(false);
+   getWindow().setStatusBarColor(Color.TRANSPARENT);
+   getWindow().setNavigationBarColor(Color.TRANSPARENT);
+   root.setOnApplyWindowInsetsListener((view,insets)->{
+    view.setPadding(insets.getSystemWindowInsetLeft(),insets.getSystemWindowInsetTop(),insets.getSystemWindowInsetRight(),insets.getSystemWindowInsetBottom());
+    return insets;
+   });
+   root.requestApplyInsets();
+  }
+ }
  TextView label(String s,int z,int c){TextView t=new TextView(this);t.setText(s);t.setTextColor(c);t.setTextSize(z);t.setPadding(16,13,16,13);return t;}
  void handleVoiceIntent(Intent intent){if(intent==null)return;String command=intent.getStringExtra("voice_command");if(command!=null&&!command.trim().isEmpty()){if(!"chat".equals(currentTab))switchTab("chat");if(input==null)return;intent.removeExtra("voice_command");input.setText(command);speakNextReply=true;sendMessage();}}
  @Override protected void onNewIntent(Intent intent){super.onNewIntent(intent);setIntent(intent);handleVoiceIntent(intent);}
@@ -155,8 +167,12 @@ public class MainActivity extends Activity {
  }
 
  class NetworkMark extends View{
- Paint p=new Paint(3);float phase=0;Handler anim=new Handler(Looper.getMainLooper());Runnable tick=new Runnable(){public void run(){phase+=.012f;invalidate();anim.postDelayed(this,45);}};
- NetworkMark(int size){super(MainActivity.this);setLayerType(View.LAYER_TYPE_SOFTWARE,null);if(size>=30)anim.post(tick);}
+ Paint p=new Paint(3);float phase=0;boolean animating=false;Handler anim=new Handler(Looper.getMainLooper());Runnable tick=new Runnable(){public void run(){if(!animating)return;phase+=.012f;invalidate();anim.postDelayed(this,45);}};
+ NetworkMark(int size){super(MainActivity.this);setLayerType(View.LAYER_TYPE_SOFTWARE,null);}
+ void startAnimation(){if(!animating){animating=true;anim.post(tick);}}
+ void stopAnimation(){animating=false;anim.removeCallbacks(tick);}
+ protected void onAttachedToWindow(){super.onAttachedToWindow();if(getWindowVisibility()==View.VISIBLE)startAnimation();}
+ protected void onWindowVisibilityChanged(int visibility){super.onWindowVisibilityChanged(visibility);if(visibility==View.VISIBLE)startAnimation();else stopAnimation();}
  protected void onDraw(Canvas c){
   float x=getWidth()/2f,y=getHeight()/2f,r=Math.min(getWidth(),getHeight())*.46f;
   p.setStyle(Paint.Style.FILL);p.setShader(new RadialGradient(x,y,r*1.7f,new int[]{Color.argb(100,0,140,255),Color.argb(32,0,75,210),Color.TRANSPARENT},null,Shader.TileMode.CLAMP));c.drawCircle(x,y,r*1.7f,p);p.setShader(null);
@@ -168,7 +184,7 @@ public class MainActivity extends Activity {
   p.setShader(new RadialGradient(sx1-r*.04f,sy1-r*.05f,r*.22f,new int[]{Color.WHITE,Color.rgb(75,180,255),Color.rgb(0,78,190)},null,Shader.TileMode.CLAMP));c.drawCircle(sx1,sy1,r*.12f,p);p.setShader(null);
   p.setShader(new RadialGradient(sx2-r*.04f,sy2-r*.05f,r*.22f,new int[]{Color.WHITE,Color.rgb(75,180,255),Color.rgb(0,78,190)},null,Shader.TileMode.CLAMP));c.drawCircle(sx2,sy2,r*.12f,p);p.setShader(null);
  }
- protected void onDetachedFromWindow(){anim.removeCallbacks(tick);super.onDetachedFromWindow();}
+ protected void onDetachedFromWindow(){stopAnimation();super.onDetachedFromWindow();}
  }
  class ElectronBackgroundDrawable extends android.graphics.drawable.Drawable{
  final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);float time=0;boolean scheduled=false;
@@ -249,7 +265,7 @@ public class MainActivity extends Activity {
   boolean online=cm!=null&&cm.getActiveNetworkInfo()!=null&&cm.getActiveNetworkInfo().isConnected();
   telemetry.setText("الرام  "+used+"/"+total+" ميجا     البطارية  "+(level<0?"--":level+"%")+"     الشبكة  "+(online?"متصل":"فاصل"));
  }catch(Exception e){if(telemetry!=null)telemetry.setText("SYSTEM CORE  •  READY");}}
- @Override protected void onResume(){super.onResume();if(telemetry!=null)updateTelemetry();}
+ @Override protected void onResume(){super.onResume();if(root!=null&&root.getBackground()!=null)root.getBackground().setVisible(true,true);if(telemetry!=null)updateTelemetry();}
  String modeArabic(){if(activeMode.equals("TONY"))return "عام";if(activeMode.equals("INTERNET"))return "إنترنت";if(activeMode.equals("OFFLINE"))return "من غير إنترنت";if(activeMode.equals("STUDY"))return "دراسة";if(activeMode.equals("DEVELOPER"))return "مطور";if(activeMode.equals("FOCUS"))return "تركيز";return activeMode;}
  void updateModeStatus(){if(status!=null)status.setText("النظام شغّال  •  وضع "+modeArabic());}
  boolean switchModeCommand(String raw){
@@ -358,10 +374,11 @@ boolean handleMusicCommand(String raw,String q){
    return true;
   }catch(Exception ignored){}
  }
- if(Build.VERSION.SDK_INT>=23&&checkSelfPermission(Manifest.permission.READ_EXTERNAL_STORAGE)!=PackageManager.PERMISSION_GRANTED){
+ String audioPermission=Build.VERSION.SDK_INT>=33?"android.permission.READ_MEDIA_AUDIO":Manifest.permission.READ_EXTERNAL_STORAGE;
+ if(checkSelfPermission(audioPermission)!=PackageManager.PERMISSION_GRANTED){
   pendingMusicQuery=display;
   addMessage("assistant","Spotify مش متاح. محتاج إذن مكتبة الصوت عشان أدور على الأغنية في جهازك.");
-  requestPermissions(new String[]{Manifest.permission.READ_EXTERNAL_STORAGE},95);
+  requestPermissions(new String[]{audioPermission},95);
   return true;
  }
  searchLocalMusic(display);
@@ -575,9 +592,10 @@ void openWebSearch(String query){
  }
  void saveReminderRecord(int id,long when,String message){try{JSONArray a=new JSONArray(prefs.getString("scheduled_reminders","[]"));JSONObject o=new JSONObject();o.put("id",id);o.put("when",when);o.put("message",message);a.put(o);prefs.edit().putString("scheduled_reminders",a.toString()).apply();}catch(Exception ignored){}}
  void requestCallPermissions(){if(Build.VERSION.SDK_INT>=23&&!prefs.getBoolean("call_permission_prompted",false)&&(checkSelfPermission(Manifest.permission.READ_PHONE_STATE)!=PackageManager.PERMISSION_GRANTED||checkSelfPermission(Manifest.permission.READ_CONTACTS)!=PackageManager.PERMISSION_GRANTED||checkSelfPermission("android.permission.READ_CALL_LOG")!=PackageManager.PERMISSION_GRANTED)){new AlertDialog.Builder(this).setTitle("إعلان المكالمات").setMessage("فايرس محتاج صلاحية الهاتف وجهات الاتصال عشان يقولك مين بيتصل. ممكن أندرويد يطلب كمان صلاحية سجل المكالمات عشان يظهر الرقم. وافق بس لو عايز الميزة دي.").setNegativeButton("مش دلوقتي",(d,w)->prefs.edit().putBoolean("call_permission_prompted",true).apply()).setPositiveButton("سماح",(d,w)->{prefs.edit().putBoolean("call_permission_prompted",true).apply();requestPermissions(new String[]{Manifest.permission.READ_PHONE_STATE,Manifest.permission.READ_CONTACTS,"android.permission.READ_CALL_LOG"},91);}).show();}}
- void requestVoice(){if(checkSelfPermission(Manifest.permission.RECORD_AUDIO)!=PackageManager.PERMISSION_GRANTED)requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO},REQ);else startVoice();}
+ void requestVoice(){if(Build.VERSION.SDK_INT>=33&&checkSelfPermission("android.permission.POST_NOTIFICATIONS")!=PackageManager.PERMISSION_GRANTED&&!prefs.getBoolean("notification_permission_asked",false)){prefs.edit().putBoolean("notification_permission_asked",true).apply();requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"},97);return;}if(checkSelfPermission(Manifest.permission.RECORD_AUDIO)!=PackageManager.PERMISSION_GRANTED)requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO},REQ);else startVoice();}
  void startVoice(){if(voiceBubble!=null)voiceBubble.setVisibility(View.VISIBLE);Intent i=new Intent(this,VoiceService.class);i.setAction("START");try{if(Build.VERSION.SDK_INT>=26)startForegroundService(i);else startService(i);prefs.edit().putBoolean("voice_active",true).apply();if(voiceControl!=null)voiceControl.invalidate();Toast.makeText(this,"جاري تشغيل الاستماع الصوتي…",Toast.LENGTH_SHORT).show();}catch(Exception e){prefs.edit().putBoolean("voice_active",false).apply();addMessage("assistant","مش قادر أشغّل الاستماع دلوقتي. افتح صلاحية الميكروفون وجرب تاني.");}}
  void stopVoice(){if(voiceBubble!=null)voiceBubble.setVisibility(View.GONE);stopService(new Intent(this,VoiceService.class));prefs.edit().putBoolean("voice_active",false).apply();if(voiceControl!=null)voiceControl.invalidate();}
- @Override public void onRequestPermissionsResult(int r,String[] p,int[] g){super.onRequestPermissionsResult(r,p,g);if(r==REQ){if(g.length>0&&g[0]==PackageManager.PERMISSION_GRANTED)startVoice();else{prefs.edit().putBoolean("voice_active",false).apply();addMessage("assistant","الميكروفون مرفوض. اسمح لفايرس باستخدام الميكروفون من إعدادات أندرويد ثم جرّب تاني.");}}else if(r==96){if(g.length>0&&g[0]==PackageManager.PERMISSION_GRANTED)placePendingCall();else{pendingCallNumber=null;pendingCallName=null;addMessage("assistant","إذن الاتصال مرفوض، فالمكالمة لم تبدأ.");}}else if(r==95){String song=pendingMusicQuery;pendingMusicQuery=null;if(g.length>0&&g[0]==PackageManager.PERMISSION_GRANTED&&song!=null)searchLocalMusic(song);else addMessage("assistant","إذن ملفات الصوت مرفوض، مش هقدر أبحث في الأغاني المحلية.");}else if(r==91){boolean granted=checkSelfPermission(Manifest.permission.READ_PHONE_STATE)==PackageManager.PERMISSION_GRANTED&&checkSelfPermission(Manifest.permission.READ_CONTACTS)==PackageManager.PERMISSION_GRANTED;prefs.edit().putBoolean("announce_calls",granted).apply();Toast.makeText(this,granted?"تم تفعيل إعلان المكالمات.":"لم يتم منح صلاحيات إعلان المكالمات.",Toast.LENGTH_SHORT).show();if("settings".equals(currentTab))showSettingDetail("calls");}}
+ @Override public void onRequestPermissionsResult(int r,String[] p,int[] g){super.onRequestPermissionsResult(r,p,g);if(r==97){if(g.length==0||g[0]!=PackageManager.PERMISSION_GRANTED)addMessage("assistant","إذن الإشعارات مرفوض. الاستماع قد يعمل، لكن إشعار الخدمة قد لا يظهر.");requestVoice();}else if(r==REQ){if(g.length>0&&g[0]==PackageManager.PERMISSION_GRANTED)startVoice();else{prefs.edit().putBoolean("voice_active",false).apply();addMessage("assistant","الميكروفون مرفوض. اسمح لفايرس باستخدام الميكروفون من إعدادات أندرويد ثم جرّب تاني.");}}else if(r==96){if(g.length>0&&g[0]==PackageManager.PERMISSION_GRANTED)placePendingCall();else{pendingCallNumber=null;pendingCallName=null;addMessage("assistant","إذن الاتصال مرفوض، فالمكالمة لم تبدأ.");}}else if(r==95){String song=pendingMusicQuery;pendingMusicQuery=null;if(g.length>0&&g[0]==PackageManager.PERMISSION_GRANTED&&song!=null)searchLocalMusic(song);else addMessage("assistant","إذن ملفات الصوت مرفوض، مش هقدر أبحث في الأغاني المحلية.");}else if(r==91){boolean granted=checkSelfPermission(Manifest.permission.READ_PHONE_STATE)==PackageManager.PERMISSION_GRANTED&&checkSelfPermission(Manifest.permission.READ_CONTACTS)==PackageManager.PERMISSION_GRANTED;prefs.edit().putBoolean("announce_calls",granted).apply();Toast.makeText(this,granted?"تم تفعيل إعلان المكالمات.":"لم يتم منح صلاحيات إعلان المكالمات.",Toast.LENGTH_SHORT).show();if("settings".equals(currentTab))showSettingDetail("calls");}}
+ @Override protected void onPause(){if(root!=null&&root.getBackground()!=null)root.getBackground().setVisible(false,false);super.onPause();}
  @Override protected void onDestroy(){if(voiceStatusRegistered){try{unregisterReceiver(voiceStatusReceiver);}catch(Exception ignored){}}if(tts!=null)tts.shutdown();super.onDestroy();}
 }
