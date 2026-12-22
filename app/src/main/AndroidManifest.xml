@@ -16,6 +16,6 @@
         </activity>
         <service android:name=".VoiceService" android:exported="false" android:foregroundServiceType="microphone"/>
             <receiver android:name=".ReminderReceiver" android:enabled="true" android:exported="true"><intent-filter><action android:name="android.intent.action.BOOT_COMPLETED"/></intent-filter></receiver>
-    <receiver android:name=".IncomingCallReceiver" android:enabled="true" android:exported="true" android:permission="android.permission.READ_PHONE_STATE"><intent-filter><action android:name="android.intent.action.PHONE_STATE"/></intent-filter></receiver>
+    <receiver android:name=".IncomingCallReceiver" android:enabled="true" android:exported="true"><intent-filter><action android:name="android.intent.action.PHONE_STATE"/></intent-filter></receiver>
     </application>
 </manifest>
