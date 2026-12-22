@@ -17,54 +17,127 @@ import java.net.*;
 import java.util.*;
 
 public class MainActivity extends Activity {
- LinearLayout root,messages;EditText input;View voiceControl;ScrollView scroll;TextView status,modeStatus,telemetry,thinkingView,brandTitle;JSONArray history=new JSONArray();TextToSpeech tts;boolean busy=false,speakNextReply=false;Handler uiHandler=new Handler(Looper.getMainLooper());Runnable thinkingAnim;int thinkingFrame=0;
+ LinearLayout root,messages;EditText input;View voiceControl;ScrollView scroll;TextView status,modeStatus,telemetry,thinkingView,brandTitle;FrameLayout pageHost;TextView navHome,navChat,navSettings;String currentTab="home";JSONArray history=new JSONArray();TextToSpeech tts;boolean busy=false,speakNextReply=false;Handler uiHandler=new Handler(Looper.getMainLooper());Runnable thinkingAnim;int thinkingFrame=0;
  final int REQ=7;int cyan=Color.rgb(0,205,255);SharedPreferences prefs;String activeMode="TONY";
  final String[] modes={"TONY","INTERNET","OFFLINE","STUDY","DEVELOPER","FOCUS"};
  String pendingComposeContact=null;boolean pendingComposeWhatsapp=false;
  @Override public void onCreate(Bundle b){super.onCreate(b);getWindow().setStatusBarColor(Color.rgb(33,33,33));getWindow().setNavigationBarColor(Color.rgb(33,33,33));prefs=getSharedPreferences("vayris_chat",0);cyan=new int[]{Color.rgb(0,205,255),Color.rgb(174,110,255),Color.rgb(70,230,170)}[Math.max(0,Math.min(2,prefs.getInt("accent_choice",0)))];loadHistory();activeMode=prefs.getString("mode","TONY");if(!Arrays.asList(modes).contains(activeMode))activeMode="TONY";build();tts=new TextToSpeech(this,s->{if(s==TextToSpeech.SUCCESS)tts.setLanguage(new Locale("ar","EG"));});handleVoiceIntent(getIntent());requestCallPermissions();}
  TextView label(String s,int z,int c){TextView t=new TextView(this);t.setText(s);t.setTextColor(c);t.setTextSize(z);t.setPadding(16,13,16,13);return t;}
- void handleVoiceIntent(Intent intent){if(intent==null)return;String command=intent.getStringExtra("voice_command");if(command!=null&&!command.trim().isEmpty()&&input!=null){intent.removeExtra("voice_command");input.setText(command);speakNextReply=true;sendMessage();}}
+ void handleVoiceIntent(Intent intent){if(intent==null)return;String command=intent.getStringExtra("voice_command");if(command!=null&&!command.trim().isEmpty()){if(!"chat".equals(currentTab))switchTab("chat");if(input==null)return;intent.removeExtra("voice_command");input.setText(command);speakNextReply=true;sendMessage();}}
  @Override protected void onNewIntent(Intent intent){super.onNewIntent(intent);setIntent(intent);handleVoiceIntent(intent);}
  void build(){
   root=new LinearLayout(this);root.setOrientation(1);root.setBackground(new ElectronBackgroundDrawable());setContentView(root);
-  LinearLayout header=new LinearLayout(this);header.setGravity(Gravity.CENTER_VERTICAL);header.setPadding(18,12,18,12);root.addView(header,new LinearLayout.LayoutParams(-1,(int)dp(84)));
-  header.addView(new NetworkMark(52),new LinearLayout.LayoutParams((int)dp(60),(int)dp(60)));
-  LinearLayout brand=new LinearLayout(this);brand.setOrientation(1);brand.setPadding(12,0,0,0);header.addView(brand,new LinearLayout.LayoutParams(0,-2,1));
+  LinearLayout header=new LinearLayout(this);header.setGravity(Gravity.CENTER_VERTICAL);header.setPadding((int)dp(18),(int)dp(8),(int)dp(18),(int)dp(8));root.addView(header,new LinearLayout.LayoutParams(-1,(int)dp(76)));
+  header.addView(new NetworkMark(52),new LinearLayout.LayoutParams((int)dp(58),(int)dp(58)));
+  LinearLayout brand=new LinearLayout(this);brand.setOrientation(1);brand.setPadding((int)dp(10),0,0,0);header.addView(brand,new LinearLayout.LayoutParams(0,-2,1));
   brandTitle=label(prefs.getString("assistant_name","VAYRIS"),19,Color.WHITE);brandTitle.setTypeface(Typeface.create("sans-serif-black",Typeface.BOLD));brandTitle.setPadding(0,0,0,1);brand.addView(brandTitle);
   status=label("●  "+modeArabic()+"  /  SYSTEM ONLINE",9,cyan);status.setPadding(0,1,0,0);brand.addView(status);
-  IconButton settings=new IconButton("settings");header.addView(settings,new LinearLayout.LayoutParams((int)dp(50),(int)dp(50)));settings.setOnClickListener(v->showSystemInfo());
+  IconButton settings=new IconButton("settings");header.addView(settings,new LinearLayout.LayoutParams((int)dp(46),(int)dp(46)));settings.setOnClickListener(v->switchTab("settings"));
   View divider=new View(this);divider.setBackgroundColor(Color.rgb(28,43,59));root.addView(divider,new LinearLayout.LayoutParams(-1,1));
-  scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.setVerticalScrollBarEnabled(false);messages=new LinearLayout(this);messages.setOrientation(1);messages.setPadding(18,18,18,20);scroll.addView(messages);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
-  if(history.length()==0){
-   LinearLayout welcome=new LinearLayout(this);welcome.setOrientation(1);welcome.setGravity(Gravity.CENTER);welcome.setPadding(18,0,18,22);messages.addView(welcome,new LinearLayout.LayoutParams(-1,0,1));
-   View orb=new NetworkMark(116);
-   LinearLayout.LayoutParams op=new LinearLayout.LayoutParams((int)dp(132),(int)dp(132));op.bottomMargin=23;welcome.addView(orb,op);
-   TextView hello=label("جاهز أبدأ.",26,Color.WHITE);hello.setGravity(Gravity.CENTER);hello.setTypeface(Typeface.create("sans-serif-medium",Typeface.BOLD));hello.setPadding(0,0,0,7);welcome.addView(hello);
-   TextView sub=label("مساعدك الشخصي، تحت أمرك",13,Color.rgb(139,158,179));sub.setGravity(Gravity.CENTER);sub.setPadding(0,0,0,22);welcome.addView(sub);
-   LinearLayout cards=new LinearLayout(this);cards.setOrientation(1);welcome.addView(cards,new LinearLayout.LayoutParams(-1,-2));
-   String[][] ideas={{"apps","التحكم بالتطبيقات","افتح تطبيق أو تحكم في الشاشة"},{"clock","التذكيرات","سجّل حاجة متنساش تعملها"},{"search","البحث","دور على أي حاجة على الإنترنت"}};
-   for(String[] item:ideas){LinearLayout card=new LinearLayout(this);card.setGravity(Gravity.CENTER_VERTICAL);card.setPadding(13,9,13,9);card.setBackground(round(Color.rgb(17,27,40),17));LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,(int)dp(76));cp.bottomMargin=9;cards.addView(card,cp);IconButton ico=new IconButton(item[0]);card.addView(ico,new LinearLayout.LayoutParams((int)dp(52),(int)dp(52)));LinearLayout words=new LinearLayout(this);words.setOrientation(1);words.setPadding(12,0,0,0);card.addView(words,new LinearLayout.LayoutParams(0,-2,1));TextView h=label(item[1],13,Color.WHITE);h.setTypeface(Typeface.DEFAULT_BOLD);h.setPadding(0,0,0,2);words.addView(h);TextView d=label(item[2],10,Color.rgb(130,151,173));d.setPadding(0,0,0,0);words.addView(d);card.setOnClickListener(v->{if(item[0].equals("apps")){input.setText("فعّل التحكم بالتطبيقات");sendMessage();}else if(item[0].equals("clock"))reminderDialog();else{input.setText("ابحث عن ");input.requestFocus();}});}
-  }else renderHistory();
-  LinearLayout bottom=new LinearLayout(this);bottom.setOrientation(1);bottom.setPadding(13,10,13,8);bottom.setBackgroundColor(Color.rgb(9,14,23));root.addView(bottom,new LinearLayout.LayoutParams(-1,-2));
-  LinearLayout composer=new LinearLayout(this);composer.setGravity(Gravity.CENTER_VERTICAL);composer.setPadding(8,7,8,7);composer.setBackground(round(Color.rgb(20,31,45),22));bottom.addView(composer,new LinearLayout.LayoutParams(-1,-2));
-  IconButton add=new IconButton("plus");composer.addView(add,new LinearLayout.LayoutParams((int)dp(50),(int)dp(50)));add.setOnClickListener(v->reminderDialog());
-  input=new EditText(this);input.setSingleLine(false);input.setMaxLines(4);input.setTextColor(Color.WHITE);input.setHintTextColor(Color.rgb(113,134,157));input.setHint("اكتب أمرك لفايرس...");input.setTextSize(14);input.setBackgroundColor(Color.TRANSPARENT);input.setPadding(10,10,8,10);input.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEND);composer.addView(input,new LinearLayout.LayoutParams(0,-2,1));
-  voiceControl=new IconButton("mic");composer.addView(voiceControl,new LinearLayout.LayoutParams((int)dp(50),(int)dp(50)));voiceControl.setOnClickListener(v->{if(prefs.getBoolean("voice_active",false))stopVoice();else requestVoice();});
-  IconButton send=new IconButton("send");send.setAccent(true);LinearLayout.LayoutParams sp=new LinearLayout.LayoutParams((int)dp(52),(int)dp(52));sp.setMargins(6,0,0,0);composer.addView(send,sp);send.setOnClickListener(v->sendMessage());
-  input.setOnEditorActionListener((v,action,event)->{if(action==android.view.inputmethod.EditorInfo.IME_ACTION_SEND){sendMessage();return true;}return false;});
-  TextView footer=label("V A Y R I S     •     PERSONAL ASSISTANT",8,Color.rgb(75,99,123));footer.setGravity(Gravity.CENTER);footer.setPadding(0,9,0,0);bottom.addView(footer);
+  pageHost=new FrameLayout(this);root.addView(pageHost,new LinearLayout.LayoutParams(-1,0,1));
+  LinearLayout nav=new LinearLayout(this);nav.setGravity(Gravity.CENTER);nav.setPadding((int)dp(8),(int)dp(5),(int)dp(8),(int)dp(7));nav.setBackgroundColor(Color.rgb(5,10,22));root.addView(nav,new LinearLayout.LayoutParams(-1,(int)dp(66)));
+  navHome=navButton("⌂","الرئيسية");navChat=navButton("▤","الشات");navSettings=navButton("⚙","الإعدادات");
+  nav.addView(navHome,new LinearLayout.LayoutParams(0,-1,1));nav.addView(navChat,new LinearLayout.LayoutParams(0,-1,1));nav.addView(navSettings,new LinearLayout.LayoutParams(0,-1,1));
+  navHome.setOnClickListener(v->switchTab("home"));navChat.setOnClickListener(v->switchTab("chat"));navSettings.setOnClickListener(v->switchTab("settings"));
+  switchTab("home");
  }
+ TextView navButton(String glyph,String title){TextView t=new TextView(this);t.setText(glyph+"\n"+title);t.setGravity(Gravity.CENTER);t.setTextSize(11);t.setTextColor(Color.rgb(130,151,177));t.setTypeface(Typeface.DEFAULT_BOLD);return t;}
+ void switchTab(String tab){
+  if(pageHost==null)return;currentTab=tab;pageHost.removeAllViews();
+  if("chat".equals(tab))buildChatPage();else if("settings".equals(tab))buildSettingsPage();else buildHomePage();
+  int active=Color.rgb(64,204,255),idle=Color.rgb(125,146,171);
+  if(navHome!=null){navHome.setTextColor("home".equals(tab)?active:idle);navChat.setTextColor("chat".equals(tab)?active:idle);navSettings.setTextColor("settings".equals(tab)?active:idle);}
+ }
+ void buildHomePage(){
+  ScrollView sc=new ScrollView(this);sc.setFillViewport(true);sc.setVerticalScrollBarEnabled(false);
+  LinearLayout body=new LinearLayout(this);body.setOrientation(1);body.setGravity(Gravity.CENTER_HORIZONTAL);body.setPadding((int)dp(20),(int)dp(18),(int)dp(20),(int)dp(24));sc.addView(body);pageHost.addView(sc);
+  View orb=new NetworkMark(112);LinearLayout.LayoutParams op=new LinearLayout.LayoutParams((int)dp(148),(int)dp(148));op.topMargin=(int)dp(10);op.bottomMargin=(int)dp(12);body.addView(orb,op);
+  TextView title=label("VAYRIS",27,Color.WHITE);title.setGravity(Gravity.CENTER);title.setTypeface(Typeface.create("sans-serif-black",Typeface.BOLD));title.setPadding(0,0,0,(int)dp(4));body.addView(title);
+  TextView sub=label("مساعدك الشخصي",14,Color.rgb(145,169,196));sub.setGravity(Gravity.CENTER);sub.setPadding(0,0,0,(int)dp(22));body.addView(sub);
+  addHomeCard(body,"✦","ابدأ محادثة","اكتب أو اتكلم بشكل طبيعي مع فايرس",()->switchTab("chat"));
+  addHomeCard(body,"▦","التطبيقات","اطلب فتح التطبيق اللي محتاجه",()->{switchTab("chat");if(input!=null){input.setText("افتح واتساب");input.setSelection(input.length());}});
+  addHomeCard(body,"◷","التذكيرات","سجّل تذكير جديد على الموبايل",()->reminderDialog());
+  addHomeCard(body,"⚙","تخصيص فايرس","الصوت والمظهر والخصوصية والإعدادات",()->switchTab("settings"));
+  TextView note=label("قول طلبك بطريقتك. لو الأمر فيه أكتر من احتمال، فايرس هيسألك قبل ما ينفّذه.",11,Color.rgb(111,137,165));note.setGravity(Gravity.CENTER);note.setPadding((int)dp(8),(int)dp(15),(int)dp(8),0);body.addView(note);
+ }
+ void addHomeCard(LinearLayout parent,String icon,String title,String desc,Runnable action){
+  LinearLayout card=new LinearLayout(this);card.setGravity(Gravity.CENTER_VERTICAL);card.setPadding((int)dp(15),(int)dp(10),(int)dp(15),(int)dp(10));card.setBackground(round(Color.argb(220,13,27,48),18));LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,(int)dp(76));cp.bottomMargin=(int)dp(10);parent.addView(card,cp);
+  TextView mark=label(icon,25,cyan);mark.setGravity(Gravity.CENTER);mark.setPadding(0,0,0,0);card.addView(mark,new LinearLayout.LayoutParams((int)dp(44),-1));
+  LinearLayout words=new LinearLayout(this);words.setOrientation(1);words.setPadding((int)dp(12),0,0,0);card.addView(words,new LinearLayout.LayoutParams(0,-2,1));
+  TextView h=label(title,14,Color.WHITE);h.setTypeface(Typeface.DEFAULT_BOLD);h.setPadding(0,0,0,2);words.addView(h);
+  TextView d=label(desc,11,Color.rgb(139,160,185));d.setPadding(0,0,0,0);words.addView(d);
+  TextView arrow=label("›",24,Color.rgb(87,155,201));arrow.setGravity(Gravity.CENTER);card.addView(arrow,new LinearLayout.LayoutParams((int)dp(24),-1));card.setOnClickListener(v->action.run());
+ }
+ void buildChatPage(){
+  LinearLayout page=new LinearLayout(this);page.setOrientation(1);pageHost.addView(page,new FrameLayout.LayoutParams(-1,-1));
+  scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.setVerticalScrollBarEnabled(false);messages=new LinearLayout(this);messages.setOrientation(1);messages.setPadding((int)dp(17),(int)dp(16),(int)dp(17),(int)dp(18));scroll.addView(messages);page.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+  if(history.length()==0){
+   LinearLayout welcome=new LinearLayout(this);welcome.setOrientation(1);welcome.setGravity(Gravity.CENTER);welcome.setPadding((int)dp(20),0,(int)dp(20),(int)dp(18));messages.addView(welcome,new LinearLayout.LayoutParams(-1,0,1));
+   welcome.addView(new NetworkMark(60),new LinearLayout.LayoutParams((int)dp(82),(int)dp(82)));
+   TextView hello=label("إيه اللي نقدر نعمله؟",22,Color.WHITE);hello.setGravity(Gravity.CENTER);hello.setTypeface(Typeface.DEFAULT_BOLD);hello.setPadding(0,(int)dp(8),0,(int)dp(5));welcome.addView(hello);
+   TextView hint=label("اكتب طلبك أو استخدم الميكروفون. مش لازم تحفظ صيغة معينة.",12,Color.rgb(139,160,185));hint.setGravity(Gravity.CENTER);welcome.addView(hint);
+  }else renderHistory();
+  LinearLayout bottom=new LinearLayout(this);bottom.setOrientation(1);bottom.setPadding((int)dp(12),(int)dp(8),(int)dp(12),(int)dp(8));bottom.setBackgroundColor(Color.argb(245,5,10,22));page.addView(bottom,new LinearLayout.LayoutParams(-1,-2));
+  LinearLayout composer=new LinearLayout(this);composer.setGravity(Gravity.CENTER_VERTICAL);composer.setPadding((int)dp(7),(int)dp(6),(int)dp(7),(int)dp(6));composer.setBackground(round(Color.rgb(18,31,49),24));bottom.addView(composer,new LinearLayout.LayoutParams(-1,-2));
+  IconButton add=new IconButton("plus");composer.addView(add,new LinearLayout.LayoutParams((int)dp(44),(int)dp(46)));add.setOnClickListener(v->reminderDialog());
+  input=new EditText(this);input.setSingleLine(false);input.setMaxLines(4);input.setTextColor(Color.WHITE);input.setHintTextColor(Color.rgb(113,134,157));input.setHint("اكتب لفايرس...");input.setTextSize(14);input.setBackgroundColor(Color.TRANSPARENT);input.setPadding((int)dp(9),(int)dp(10),(int)dp(8),(int)dp(10));input.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEND);composer.addView(input,new LinearLayout.LayoutParams(0,-2,1));
+  voiceControl=new IconButton("mic");composer.addView(voiceControl,new LinearLayout.LayoutParams((int)dp(44),(int)dp(46)));voiceControl.setOnClickListener(v->{if(prefs.getBoolean("voice_active",false))stopVoice();else requestVoice();});
+  IconButton send=new IconButton("send");send.setAccent(true);LinearLayout.LayoutParams sp=new LinearLayout.LayoutParams((int)dp(48),(int)dp(46));sp.setMargins((int)dp(5),0,0,0);composer.addView(send,sp);send.setOnClickListener(v->sendMessage());
+  input.setOnEditorActionListener((v,action,event)->{if(action==android.view.inputmethod.EditorInfo.IME_ACTION_SEND){sendMessage();return true;}return false;});
+ }
+ void buildSettingsPage(){
+  ScrollView sc=new ScrollView(this);sc.setFillViewport(true);sc.setVerticalScrollBarEnabled(false);LinearLayout body=new LinearLayout(this);body.setOrientation(1);body.setPadding((int)dp(18),(int)dp(18),(int)dp(18),(int)dp(24));sc.addView(body);pageHost.addView(sc);
+  TextView title=label("الإعدادات",25,Color.WHITE);title.setTypeface(Typeface.DEFAULT_BOLD);title.setPadding((int)dp(4),0,0,(int)dp(4));body.addView(title);
+  TextView desc=label("تحكّم في تجربة VAYRIS من مكان واحد.",12,Color.rgb(137,160,187));desc.setPadding((int)dp(4),0,0,(int)dp(17));body.addView(desc);
+  addSettingCard(body,"◉","الحساب","البريد وتسجيل الدخول","account");addSettingCard(body,"Aa","التخصيص","اسم المساعد وطريقة التعامل","personal");
+  addSettingCard(body,"☼","المظهر","الألوان والخلفية والرسوم المتحركة","appearance");addSettingCard(body,"♫","الصوت واللغة","التعرّف الصوتي ولغة الأوامر","voice");
+  addSettingCard(body,"▤","الذاكرة وسجل المحادثة","حفظ المحادثات ومسح السجل","memory");addSettingCard(body,"⌘","التطبيقات والتحكم","إمكانية الوصول والتحكم في الشاشة","apps");
+  addSettingCard(body,"☎","الإشعارات والمكالمات","إعلان اسم المتصل","calls");addSettingCard(body,"◇","الخصوصية والأمان","الأذونات والبيانات المحلية","privacy");
+  addSettingCard(body,"☷","دليل الأوامر","الأوامر والقدرات المتاحة","commands");addSettingCard(body,"ⓘ","حول VAYRIS","الإصدار ومعلومات التطبيق","about");
+ }
+ void addSettingCard(LinearLayout parent,String icon,String title,String subtitle,String key){
+  LinearLayout card=new LinearLayout(this);card.setGravity(Gravity.CENTER_VERTICAL);card.setPadding((int)dp(14),(int)dp(11),(int)dp(14),(int)dp(11));card.setBackground(round(Color.argb(220,13,27,48),17));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,(int)dp(72));lp.bottomMargin=(int)dp(8);parent.addView(card,lp);
+  TextView glyph=label(icon,22,cyan);glyph.setGravity(Gravity.CENTER);glyph.setPadding(0,0,0,0);card.addView(glyph,new LinearLayout.LayoutParams((int)dp(42),-1));
+  LinearLayout words=new LinearLayout(this);words.setOrientation(1);words.setPadding((int)dp(10),0,0,0);card.addView(words,new LinearLayout.LayoutParams(0,-2,1));
+  TextView h=label(title,13,Color.WHITE);h.setTypeface(Typeface.DEFAULT_BOLD);h.setPadding(0,0,0,2);words.addView(h);
+  TextView s=label(subtitle,10,Color.rgb(133,155,181));s.setPadding(0,0,0,0);words.addView(s);
+  TextView arrow=label("›",22,Color.rgb(95,145,185));arrow.setGravity(Gravity.CENTER);card.addView(arrow);card.setOnClickListener(v->showSettingDetail(key));
+ }
+ void settingText(LinearLayout parent,String text){TextView t=label(text,13,Color.rgb(187,203,220));t.setPadding((int)dp(5),(int)dp(12),(int)dp(5),(int)dp(12));parent.addView(t);}
+ void settingAction(LinearLayout parent,String text,Runnable action){TextView b=label(text,13,Color.WHITE);b.setGravity(Gravity.CENTER);b.setTypeface(Typeface.DEFAULT_BOLD);b.setBackground(round(Color.rgb(18,55,83),14));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,(int)dp(50));lp.topMargin=(int)dp(8);parent.addView(b,lp);b.setOnClickListener(v->action.run());}
+ void showSettingDetail(String key){
+  pageHost.removeAllViews();LinearLayout page=new LinearLayout(this);page.setOrientation(1);page.setPadding((int)dp(18),(int)dp(15),(int)dp(18),(int)dp(18));pageHost.addView(page,new FrameLayout.LayoutParams(-1,-1));
+  TextView back=label("‹   الإعدادات",14,cyan);back.setTypeface(Typeface.DEFAULT_BOLD);back.setPadding(0,(int)dp(5),0,(int)dp(14));page.addView(back);back.setOnClickListener(v->buildSettingsPage());
+  String title="الإعدادات";if(key.equals("account"))title="الحساب";else if(key.equals("personal"))title="التخصيص";else if(key.equals("appearance"))title="المظهر";else if(key.equals("voice"))title="الصوت واللغة";else if(key.equals("memory"))title="الذاكرة وسجل المحادثة";else if(key.equals("apps"))title="التطبيقات والتحكم";else if(key.equals("calls"))title="الإشعارات والمكالمات";else if(key.equals("privacy"))title="الخصوصية والأمان";else if(key.equals("commands"))title="دليل الأوامر";else if(key.equals("about"))title="حول VAYRIS";
+  TextView heading=label(title,23,Color.WHITE);heading.setTypeface(Typeface.DEFAULT_BOLD);heading.setPadding(0,0,0,(int)dp(8));page.addView(heading);
+  ScrollView sc=new ScrollView(this);LinearLayout body=new LinearLayout(this);body.setOrientation(1);body.setPadding(0,(int)dp(4),0,(int)dp(20));sc.addView(body);page.addView(sc,new LinearLayout.LayoutParams(-1,0,1));
+  if(key.equals("account")){settingText(body,"تسجيل الدخول بالبريد الإلكتروني غير مفعّل في هذا الإصدار. ربط الحساب يحتاج خادم مصادقة آمن؛ لذلك لن نطلب بريدك أو كلمة مرورك قبل تجهيز الخدمة.");}
+  else if(key.equals("personal")){settingText(body,"اسم المساعد");EditText name=new EditText(this);name.setSingleLine(true);name.setTextColor(Color.WHITE);name.setText(prefs.getString("assistant_name","VAYRIS"));name.setHint("اسم المساعد");name.setBackground(round(Color.rgb(18,31,49),12));body.addView(name,new LinearLayout.LayoutParams(-1,(int)dp(52)));settingAction(body,"حفظ الاسم",()->{String value=name.getText().toString().trim();if(!value.isEmpty()){prefs.edit().putString("assistant_name",value).apply();if(brandTitle!=null)brandTitle.setText(value);Toast.makeText(this,"تم حفظ الاسم.",Toast.LENGTH_SHORT).show();}});}
+  else if(key.equals("appearance")){settingText(body,"لون الواجهة");String[] names={"أزرق سماوي","بنفسجي","أخضر"};for(int i=0;i<names.length;i++){final int choice=i;settingAction(body,names[i]+(prefs.getInt("accent_choice",0)==i?"  ✓":""),()->{prefs.edit().putInt("accent_choice",choice).apply();cyan=new int[]{Color.rgb(0,205,255),Color.rgb(174,110,255),Color.rgb(70,230,170)}[choice];build();switchTab("settings");showSettingDetail("appearance");});}settingText(body,"الخلفية الفضائية والنجوم المتحركة تعمل تلقائيًا.");}
+  else if(key.equals("voice")){settingText(body,"لغة التعرّف على الأوامر");settingAction(body,"العربية المصرية",()->{prefs.edit().putString("voice_language","ar-EG").apply();Toast.makeText(this,"تم اختيار العربية المصرية.",Toast.LENGTH_SHORT).show();});settingAction(body,"English",()->{prefs.edit().putString("voice_language","en-US").apply();Toast.makeText(this,"English selected.",Toast.LENGTH_SHORT).show();});settingAction(body,prefs.getBoolean("voice_active",false)?"إيقاف الاستماع الصوتي":"تشغيل الاستماع الصوتي",()->{if(prefs.getBoolean("voice_active",false))stopVoice();else requestVoice();});}
+  else if(key.equals("memory")){boolean enabled=prefs.getBoolean("history_enabled",true);settingText(body,"حفظ المحادثات على هذا الجهاز: "+(enabled?"مفعّل":"متوقف")+". السجل محلي، وليس ذاكرة ذكية تتعلم تلقائيًا.");settingAction(body,enabled?"إيقاف حفظ المحادثات":"تشغيل حفظ المحادثات",()->{prefs.edit().putBoolean("history_enabled",!enabled).apply();if(enabled){history=new JSONArray();prefs.edit().remove("history").apply();}showSettingDetail("memory");});settingAction(body,"مسح سجل المحادثة",()->new AlertDialog.Builder(this).setTitle("مسح السجل؟").setMessage("سيتم حذف المحادثات المحفوظة على هذا الجهاز.").setNegativeButton("إلغاء",null).setPositiveButton("مسح",(d,w)->{history=new JSONArray();saveHistory();Toast.makeText(this,"تم مسح السجل.",Toast.LENGTH_SHORT).show();showSettingDetail("memory");}).show());}
+  else if(key.equals("apps")){settingText(body,"التحكم في التطبيقات يحتاج تفعيل خدمة إمكانية الوصول يدويًا من أندرويد. بعض التطبيقات والشاشات الآمنة قد تمنع التحكم.");settingAction(body,"فتح إعدادات إمكانية الوصول",()->startActivity(new Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)));}
+  else if(key.equals("calls")){boolean on=prefs.getBoolean("announce_calls",true);settingText(body,"إعلان اسم المتصل عند ورود مكالمة.");settingAction(body,on?"إيقاف إعلان المكالمات":"تشغيل إعلان المكالمات",()->{prefs.edit().putBoolean("announce_calls",!on).apply();showSettingDetail("calls");});}
+  else if(key.equals("privacy")){settingText(body,"سجل المحادثة وإعداداتك محفوظة محليًا داخل التطبيق. البحث يفتح المتصفح الخارجي. لا يوجد حساب سحابي أو تسجيل دخول بالبريد متصل حاليًا.");settingAction(body,"إعدادات أذونات التطبيق",()->startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,Uri.parse("package:"+getPackageName()))));}
+  else if(key.equals("commands")){settingText(body,"جرّب صياغتك الطبيعية، مثل:");settingText(body,"• افتحلي واتساب / ممكن تفتح الواتس؟ / ودّيني ليوتيوب\n• كلم ماما / رن على أحمد / عايز أتصل ببابا\n• ابعت لأمي إني وصلت / جهّز رسالة لمحمد: أنا في الطريق\n• افتح الكاميرا أو الخرائط أو الإعدادات\n• ارجع / روح للشاشة الرئيسية / اسحب لفوق\n• ابحث عن أقرب مكتبة / شغّل الاستماع / وقف الاستماع");}
+  else if(key.equals("about")){settingText(body,"VAYRIS 1.2.0\nمساعد أندرويد بأوامر محلية وتحكم صوتي. هذا الإصدار لا يحتوي على نموذج محادثة توليدي عام أو تسجيل دخول سحابي.");}
+ }
+ void showSystemInfo(){switchTab("settings");}
+ void showCommandsDialog(){switchTab("settings");showSettingDetail("commands");}
 
  class NetworkMark extends View{
- Paint p=new Paint(3);float phase=0;Handler anim=new Handler(Looper.getMainLooper());Runnable tick=new Runnable(){public void run(){phase+=.045f;invalidate();anim.postDelayed(this,55);}};
- NetworkMark(int size){super(MainActivity.this);setLayerType(View.LAYER_TYPE_SOFTWARE,null);if(size>=48)anim.post(tick);}
- protected void onDraw(Canvas c){float x=getWidth()/2f,y=getHeight()/2f,r=Math.min(getWidth(),getHeight())*.43f;
- p.setStyle(Paint.Style.FILL);p.setShader(new RadialGradient(x,y,r*1.5f,new int[]{Color.argb(95,0,178,255),Color.argb(20,0,95,180),Color.TRANSPARENT},null,Shader.TileMode.CLAMP));c.drawCircle(x,y,r*1.5f,p);p.setShader(null);
- p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(dp(1.1f));p.setColor(Color.HSVToColor(new float[]{(accentHue()+phase*24)%360,.9f,1f}));c.drawCircle(x,y,r*.96f,p);c.drawCircle(x,y,r*.72f,p);c.drawCircle(x,y,r*.43f,p);
- Path hex=new Path();for(int i=0;i<6;i++){double a=Math.PI*2*i/6+phase*.08;float nx=x+(float)Math.cos(a)*r*.84f,ny=y+(float)Math.sin(a)*r*.84f;if(i==0)hex.moveTo(nx,ny);else hex.lineTo(nx,ny);}hex.close();c.drawPath(hex,p);
- float[][] nodes=new float[12][2];for(int i=0;i<12;i++){double a=i*Math.PI/6+phase*(i%2==0?.18:-.13);float rad=r*(.25f+(i%3)*.2f);nodes[i][0]=x+(float)Math.cos(a)*rad;nodes[i][1]=y+(float)Math.sin(a)*rad;}
- p.setStrokeWidth(dp(1.15f));for(int i=0;i<12;i++){int j=(i+1)%12;p.setColor(Color.HSVToColor(135,new float[]{(accentHue()+phase*26+i*7)%360,.85f,1f}));c.drawLine(nodes[i][0],nodes[i][1],nodes[j][0],nodes[j][1],p);if(i%2==0)c.drawLine(x,y,nodes[i][0],nodes[i][1],p);}
- p.setStyle(Paint.Style.FILL);for(int i=0;i<12;i++){float pulse=(float)(.7+Math.sin(phase*2+i)*.25);p.setColor(Color.HSVToColor(new float[]{(accentHue()+phase*30+i*13)%360,.8f,1f}));c.drawCircle(nodes[i][0],nodes[i][1],dp(2.2f)*pulse,p);}p.setColor(Color.WHITE);c.drawCircle(x,y,dp(2.8f),p);
+ Paint p=new Paint(3);float phase=0;Handler anim=new Handler(Looper.getMainLooper());Runnable tick=new Runnable(){public void run(){phase+=.012f;invalidate();anim.postDelayed(this,45);}};
+ NetworkMark(int size){super(MainActivity.this);setLayerType(View.LAYER_TYPE_SOFTWARE,null);if(size>=30)anim.post(tick);}
+ protected void onDraw(Canvas c){
+  float x=getWidth()/2f,y=getHeight()/2f,r=Math.min(getWidth(),getHeight())*.46f;
+  p.setStyle(Paint.Style.FILL);p.setShader(new RadialGradient(x,y,r*1.7f,new int[]{Color.argb(100,0,140,255),Color.argb(32,0,75,210),Color.TRANSPARENT},null,Shader.TileMode.CLAMP));c.drawCircle(x,y,r*1.7f,p);p.setShader(null);
+  p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(dp(1.0f));p.setColor(Color.argb(90,65,170,255));c.drawCircle(x,y,r*.69f,p);c.drawCircle(x,y,r*.88f,p);
+  float a=phase;float sx1=x+(float)Math.cos(a)*r*.69f,sy1=y+(float)Math.sin(a)*r*.69f;
+  float sx2=x+(float)Math.cos(a+Math.PI)*r*.69f,sy2=y+(float)Math.sin(a+Math.PI)*r*.69f;
+  p.setStyle(Paint.Style.FILL);p.setShader(new RadialGradient(x-r*.12f,y-r*.18f,r*.65f,new int[]{Color.rgb(165,225,255),Color.rgb(30,145,255),Color.rgb(3,47,145)},null,Shader.TileMode.CLAMP));c.drawCircle(x,y,r*.37f,p);p.setShader(null);
+  p.setColor(Color.argb(110,110,205,255));c.drawCircle(sx1,sy1,r*.14f,p);c.drawCircle(sx2,sy2,r*.14f,p);
+  p.setShader(new RadialGradient(sx1-r*.04f,sy1-r*.05f,r*.22f,new int[]{Color.WHITE,Color.rgb(75,180,255),Color.rgb(0,78,190)},null,Shader.TileMode.CLAMP));c.drawCircle(sx1,sy1,r*.12f,p);p.setShader(null);
+  p.setShader(new RadialGradient(sx2-r*.04f,sy2-r*.05f,r*.22f,new int[]{Color.WHITE,Color.rgb(75,180,255),Color.rgb(0,78,190)},null,Shader.TileMode.CLAMP));c.drawCircle(sx2,sy2,r*.12f,p);p.setShader(null);
  }
  protected void onDetachedFromWindow(){anim.removeCallbacks(tick);super.onDetachedFromWindow();}
  }
@@ -151,6 +224,7 @@ public class MainActivity extends Activity {
   if(q.contains("السلام عليكم")||q.equals("ازيك")||q.equals("عامل ايه")||q.equals("صباح الخير")||q.equals("مساء الخير")||q.contains("شكرا")||q.contains("منور")||q.contains("نورت")||q.contains("اخبارك")||q.equals("ايه الدنيا")||q.equals("وحشتني")||q.contains("محتاج مساعده")||q.contains("انت مين")||q.contains("اسمك ايه")||q.contains("قول نكته")||q.contains("احكيلي")||q.contains("مبسوط")||q.contains("متضايق")){addMessage("assistant",offlineReply(s));return;}
   if(q.startsWith("ابحث عن ")||q.startsWith("دورلي على ")||q.startsWith("دور على ")||q.startsWith("دورلي ")||q.startsWith("ابحث ")||q.startsWith("ابحثلي ")){String term=s.replaceFirst("(?i)^(ابحث عن|ابحث|دورلي على|دور على)\\s*","").trim();if(!term.isEmpty()){openWebSearch(term);return;}}
   if(isNegativeLaunch(q)){addMessage("assistant","تمام، مش هفتح أي تطبيق.");return;}
+  if(tryNaturalAppLaunch(q))return;
   if(isLaunchRequest(q)){
    String name=q;
    String[] prefixes={"ممكن تفتحلي ","ممكن تفتح ","ممكن تشغل ","تفتحلي ","تفتح ","تشغل ","افتحلي ","افتح ","شغللي ","شغلي ","شغل ","شغلّي ","روح على ","روح ","ادخل على ","ادخل ","هاتلي ","هات ","عايز افتح ","عاوز افتح ","نفسي افتح ","عايز اشغل ","عاوز اشغل ","عايز اشغللي "};
@@ -183,7 +257,7 @@ public class MainActivity extends Activity {
 
 boolean handleCallCommand(String raw,String q){
  String target=q.replaceFirst("^(?:عايز|عاوز|عاوزه|نفسي|ممكن|لو سمحت|من فضلك)\\s+","").trim();
- java.util.regex.Matcher m=java.util.regex.Pattern.compile("^(?:اتصل|تتصل|كلم|اكلم|كلمني|رن|ارن|اعمل مكالمه)(?:لي|ني)?\\s*(.*)$").matcher(target);
+ java.util.regex.Matcher m=java.util.regex.Pattern.compile("^(?:اتصل|تتصل|اتكلم|تكلم|كلم|اكلم|كلمني|رن|ترن|ارن|اعمل مكالمه|اعمل اتصال)(?:لي|ني)?\\s*(.*)$").matcher(target);
  if(!m.find())return false;
  String who=m.group(1).trim().replaceFirst("^(?:ب|على|علي|ل|مع)\\s*","").trim();
  if(who.isEmpty()){addMessage("assistant","أتصل بمين؟ قول الاسم أو اللقب.");return true;}
@@ -246,10 +320,18 @@ void dialContact(String number,String name){try{startActivity(new Intent(Intent.
  }
  String cleanCommand(String s){String q=s.trim().replaceAll("^[،,.!؟\\s]+|[،,.!؟\\s]+$","");q=q.replaceFirst("(?i)^(يا\\s+)?(?:فايرس|vayris)[،,:\\s]+","");String n=normalizeArabic(q);String[] fillers={"ممكن ","لو سمحت ","من فضلك ","عايز ","عاوز ","عاوزه ","نفسي ","يا ريت ","تقدر ","ينفع ","عايزك "};boolean changed=true;while(changed){changed=false;for(String f:fillers)if(n.startsWith(normalizeArabic(f))){n=n.substring(normalizeArabic(f).length()).trim();changed=true;break;}}return n;}
  String normalizeArabic(String s){return s.toLowerCase(Locale.ROOT).replace("أ","ا").replace("إ","ا").replace("آ","ا").replace("ة","ه").replace("ى","ي").replaceAll("[ًٌٍَُِّْـ]","").replaceAll("[^\\p{L}\\p{N} ]"," ").replaceAll("\\s+"," ").trim();}
- boolean isLaunchRequest(String q){String[] p={"ممكن تفتحلي ","ممكن تفتح ","ممكن تشغل ","تفتحلي ","تفتح ","افتحلي ","افتح ","شغللي ","شغلي ","شغل ","روح على ","روح ","ادخل على ","ادخل ","هاتلي ","هات ","عايز افتح ","عاوز افتح ","نفسي افتح ","عايز اشغل ","عاوز اشغل "};for(String x:p)if(q.startsWith(x))return true;return false;}
+ boolean isLaunchRequest(String q){String[] p={"افتحلي ","افتح ","افتحي ","فتحلي ","ممكن تفتحلي ","ممكن تفتح ","ممكن تشغل ","تفتحلي ","تفتح ","تشغل ","شغللي ","شغلي ","شغل ","شغّل ","وديني ","روح على ","روح ","ادخل على ","ادخل ","هاتلي ","هات ","ابدأ ","عايز افتح ","عاوز افتح ","نفسي افتح ","عايز اشغل ","عاوز اشغل "};for(String x:p)if(q.startsWith(x))return true;return false;}
+ boolean tryNaturalAppLaunch(String q){
+ String n=normalizeArabic(q);
+ boolean action=n.matches(".*(افتح|افتحلي|افتحي|فتح|شغل|شغلي|تشغل|تفتح|وديني|روح|ادخل|launch|open|start).*");
+ if(!action)return false;
+ String[] apps={"واتساب","واتس","واتس اب","يوتيوب","اليوتيوب","انستجرام","انستا","فيسبوك","فيس","تيليجرام","تلجرام","تيك توك","سبوتيفاي","كروم","جوجل كروم","خرائط","جوجل مابس","جيميل"};
+ for(String app:apps){if(n.contains(normalizeArabic(app))){if(openNamedApp(app))return true;addMessage("assistant","مش لاقي تطبيق "+app+" متثبت على الموبايل.");return true;}}
+ return false;
+}
  boolean isNegativeLaunch(String q){return q.startsWith("متفتحش ")||q.startsWith("ما تفتحش ")||q.startsWith("ماتفتحش ")||q.startsWith("متشغلش ")||q.startsWith("ما تشغلش ")||q.startsWith("ماتشغلش ")||q.startsWith("مش عايز افتح ")||q.startsWith("مش عاوز افتح ");}
- boolean openNamedApp(String requested){String target=normalizeArabic(requested);String[][] aliases={{"واتساب","com.whatsapp"},{"واتس","com.whatsapp"},{"واتس اب","com.whatsapp"},{"واتسآب","com.whatsapp"},{"واتس ابب","com.whatsapp"},{"الواتس","com.whatsapp"},{"الواتساب","com.whatsapp"},{"الواتس اب","com.whatsapp"},{"واتساب بيزنس","com.whatsapp.w4b"},{"يوتيوب","com.google.android.youtube"},{"خرائط","com.google.android.apps.maps"},{"جوجل مابس","com.google.android.apps.maps"},{"كروم","com.android.chrome"},{"جوجل كروم","com.android.chrome"},{"تيليجرام","org.telegram.messenger"},{"تلجرام","org.telegram.messenger"},{"انستجرام","com.instagram.android"},{"انستغرام","com.instagram.android"},{"انستا","com.instagram.android"},{"فيسبوك","com.facebook.katana"},{"فيس","com.facebook.katana"},{"تيك توك","com.zhiliaoapp.musically"},{"سبوتيفاي","com.spotify.music"},{"جيميل","com.google.android.gm"},{"صور جوجل","com.google.android.apps.photos"},{"جوجل فوتوز","com.google.android.apps.photos"}};for(String[] item:aliases){if(target.equals(normalizeArabic(item[0]))){Intent launch=getPackageManager().getLaunchIntentForPackage(item[1]);if(launch!=null){try{startActivity(launch);addMessage("assistant","تمام، فتحت "+item[0]+".");return true;}catch(Exception ignored){}}}}
-  try{Intent query=new Intent(Intent.ACTION_MAIN,null);query.addCategory(Intent.CATEGORY_LAUNCHER);for(android.content.pm.ResolveInfo ri:getPackageManager().queryIntentActivities(query,0)){String name=normalizeArabic(ri.loadLabel(getPackageManager()).toString());if(name.equals(target)||name.startsWith(target+" ")){Intent launch=new Intent(Intent.ACTION_MAIN);launch.addCategory(Intent.CATEGORY_LAUNCHER);launch.setClassName(ri.activityInfo.packageName,ri.activityInfo.name);launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);startActivity(launch);addMessage("assistant","تمام، فتحت "+ri.loadLabel(getPackageManager())+".");return true;}}}catch(Exception ignored){}return false;}
+ boolean openNamedApp(String requested){String target=normalizeArabic(requested);if(target.startsWith("ال")&&target.length()>4)target=target.substring(2);String[][] aliases={{"whatsapp","com.whatsapp"},{"youtube","com.google.android.youtube"},{"instagram","com.instagram.android"},{"telegram","org.telegram.messenger"},{"facebook","com.facebook.katana"},{"tiktok","com.zhiliaoapp.musically"},{"spotify","com.spotify.music"},{"chrome","com.android.chrome"},{"maps","com.google.android.apps.maps"},{"واتساب","com.whatsapp"},{"واتس","com.whatsapp"},{"واتس اب","com.whatsapp"},{"واتسآب","com.whatsapp"},{"واتس ابب","com.whatsapp"},{"الواتس","com.whatsapp"},{"الواتساب","com.whatsapp"},{"الواتس اب","com.whatsapp"},{"واتساب بيزنس","com.whatsapp.w4b"},{"يوتيوب","com.google.android.youtube"},{"خرائط","com.google.android.apps.maps"},{"جوجل مابس","com.google.android.apps.maps"},{"كروم","com.android.chrome"},{"جوجل كروم","com.android.chrome"},{"تيليجرام","org.telegram.messenger"},{"تلجرام","org.telegram.messenger"},{"انستجرام","com.instagram.android"},{"انستغرام","com.instagram.android"},{"انستا","com.instagram.android"},{"فيسبوك","com.facebook.katana"},{"فيس","com.facebook.katana"},{"تيك توك","com.zhiliaoapp.musically"},{"سبوتيفاي","com.spotify.music"},{"جيميل","com.google.android.gm"},{"صور جوجل","com.google.android.apps.photos"},{"جوجل فوتوز","com.google.android.apps.photos"}};for(String[] item:aliases){if(target.equals(normalizeArabic(item[0]))){Intent launch=getPackageManager().getLaunchIntentForPackage(item[1]);if(launch!=null){try{startActivity(launch);addMessage("assistant","تمام، فتحت "+item[0]+".");return true;}catch(Exception ignored){}}}}
+  try{Intent query=new Intent(Intent.ACTION_MAIN,null);query.addCategory(Intent.CATEGORY_LAUNCHER);for(android.content.pm.ResolveInfo ri:getPackageManager().queryIntentActivities(query,0)){String name=normalizeArabic(ri.loadLabel(getPackageManager()).toString());if(name.startsWith("ال")&&name.length()>4)name=name.substring(2);if(name.equals(target)||name.startsWith(target+" ")||target.startsWith(name+" ")){Intent launch=new Intent(Intent.ACTION_MAIN);launch.addCategory(Intent.CATEGORY_LAUNCHER);launch.setClassName(ri.activityInfo.packageName,ri.activityInfo.name);launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);startActivity(launch);addMessage("assistant","تمام، فتحت "+ri.loadLabel(getPackageManager())+".");return true;}}}catch(Exception ignored){}return false;}
 void launchApp(String pkg,String name){try{Intent i=getPackageManager().getLaunchIntentForPackage(pkg);if(i==null){addMessage("assistant","تطبيق "+name+" مش مثبت على الجهاز.");return;}startActivity(i);addMessage("assistant","تم فتح "+name+".");}catch(Exception e){addMessage("assistant","تعذر فتح "+name+".");}}
 void showMemoryDialog(){StringBuilder out=new StringBuilder();for(int i=Math.max(0,history.length()-20);i<history.length();i++){JSONObject item=history.optJSONObject(i);if(item!=null)out.append(item.optString("role").equals("user")?"إنت: ":"فايرس: ").append(item.optString("content")).append("\n\n");}if(out.length()==0)out.append("لسه مفيش محادثات محفوظة.");new AlertDialog.Builder(this).setTitle("سجل المحادثة").setMessage(out.toString()).setPositiveButton("قفل",null).show();}
 void showSystemInfo(){
