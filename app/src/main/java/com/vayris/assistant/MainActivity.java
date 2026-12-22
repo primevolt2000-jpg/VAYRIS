@@ -11,7 +11,7 @@ import android.view.*;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.*;
 import org.json.*;
-import java.net.URLEncoder;
+import java.net.*;
 import java.util.*;
 
 public class MainActivity extends Activity {
