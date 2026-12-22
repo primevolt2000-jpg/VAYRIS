@@ -90,7 +90,7 @@ public class MainActivity extends Activity {
   if(q.contains("افتح المنبه")||q.contains("اضبط منبه")){try{startActivity(new Intent(android.provider.AlarmClock.ACTION_SHOW_ALARMS));addMessage("assistant","فتحت المنبه.");}catch(Exception e){addMessage("assistant","مش لاقي تطبيق منبه.");}return;}
   if(q.contains("افتح الحاسبه")||q.contains("افتح الاله الحاسبه")){if(!openNamedApp("حاسبة")&&!openNamedApp("calculator"))addMessage("assistant","مش لاقي تطبيق حاسبة متثبت على الموبايل.");return;}
   if(q.contains("الوقت")||q.contains("الساعه كام")||q.equals("الساعه")||q.contains("التاريخ")||q.contains("النهارده")){addMessage("assistant",offlineReply(s));return;}
-  if(q.contains("السلام عليكم")||q.equals("ازيك")||q.equals("عامل ايه")||q.equals("صباح الخير")||q.equals("مساء الخير")||q.contains("شكرا")||q.contains("منور")||q.contains("نورت")||q.contains("اخبارك")||q.equals("ايه الدنيا")||q.equals("وحشتني")){addMessage("assistant",offlineReply(s));return;}
+  if(q.contains("السلام عليكم")||q.equals("ازيك")||q.equals("عامل ايه")||q.equals("صباح الخير")||q.equals("مساء الخير")||q.contains("شكرا")||q.contains("منور")||q.contains("نورت")||q.contains("اخبارك")||q.equals("ايه الدنيا")||q.equals("وحشتني")||q.contains("محتاج مساعده")||q.contains("انت مين")||q.contains("اسمك ايه")||q.contains("قول نكته")||q.contains("احكيلي")||q.contains("مبسوط")||q.contains("متضايق")){addMessage("assistant",offlineReply(s));return;}
   if(q.startsWith("ابحث عن ")||q.startsWith("دورلي على ")||q.startsWith("دور على ")||q.startsWith("ابحث ")){String term=s.replaceFirst("(?i)^(ابحث عن|ابحث|دورلي على|دور على)\\s*","").trim();if(!term.isEmpty()){openWebSearch(term);return;}}
   if(isNegativeLaunch(q)){addMessage("assistant","تمام، مش هفتح أي تطبيق.");return;}
   if(isLaunchRequest(q)){
@@ -108,13 +108,13 @@ public class MainActivity extends Activity {
  boolean handleComposeMessage(String raw,String q){
   if(!(q.contains("واتس")||q.contains("واتساب")||q.contains("رسائل")||q.contains("مسجات")))return false;
   if(!(q.contains("اكتب")||q.contains("ابعت")||q.contains("ابعث")||q.contains("رساله")))return false;
-  java.util.regex.Matcher m=java.util.regex.Pattern.compile("(?:اكتب|ابعت|ابعث|بعت)\\s+(?:رساله\\s+)?(.+?)\\s+(?:ل|الى|إلى)\\s+(.+)$").matcher(raw);
+  java.util.regex.Matcher m=java.util.regex.Pattern.compile("(?:اكتب|ابعت|ابعث|بعت)\\s+(?:رسالة\\s+|رساله\\s+)?(.+?)\\s+(?:ل|الى|إلى)\\s+(.+)$").matcher(raw);
   if(!m.find()){addMessage("assistant","اكتب الأمر بالشكل ده: افتح واتساب واكتب رسالة وصلت لك؟ لمحمد.");return true;}
   String body=m.group(1).trim(),contact=m.group(2).trim();
   if(body.isEmpty()||contact.isEmpty()){addMessage("assistant","محتاج نص الرسالة واسم الشخص.");return true;}
   if(checkSelfPermission(Manifest.permission.READ_CONTACTS)!=PackageManager.PERMISSION_GRANTED){addMessage("assistant","محتاج إذن جهات الاتصال عشان ألاقي "+contact+". فعّل الإذن وكرر الأمر.");requestPermissions(new String[]{Manifest.permission.READ_CONTACTS},92);return true;}
   String number=findContactNumber(contact);if(number==null){addMessage("assistant","مش لاقي رقم باسم "+contact+" في جهات الاتصال. اتأكد من الاسم أو احفظ الرقم الأول.");return true;}
-  try{String digits=PhoneNumberUtils.stripSeparators(number);if(digits.startsWith("01")&&digits.length()==11)digits="20"+digits.substring(1);
+  try{String digits=PhoneNumberUtils.stripSeparators(number).replace("+","");if(digits.startsWith("01")&&digits.length()==11)digits="20"+digits.substring(1);
    if(q.contains("واتس")){String url="https://wa.me/"+digits+"?text="+URLEncoder.encode(body,"UTF-8");Intent i=new Intent(Intent.ACTION_VIEW,Uri.parse(url));i.setPackage("com.whatsapp");startActivity(i);addMessage("assistant","فتحت محادثة "+contact+" على واتساب والرسالة جاهزة. راجعها واضغط إرسال بنفسك.");}
    else{Intent i=new Intent(Intent.ACTION_SENDTO,Uri.parse("smsto:"+Uri.encode(number)));i.putExtra("sms_body",body);startActivity(i);addMessage("assistant","فتحت رسالة إلى "+contact+" والنص جاهز. راجعه واضغط إرسال بنفسك.");}
   }catch(Exception e){addMessage("assistant","ماقدرتش أفتح المحادثة. اتأكد إن التطبيق متثبت وجرب تاني.");}return true;
@@ -139,7 +139,7 @@ void openWebSearch(String query){
   if(q.contains("الوقت")||q.contains("الساعه")||q.contains("time"))return "الساعة دلوقتي "+new java.text.SimpleDateFormat("h:mm a",new Locale("ar","EG")).format(new Date());
   if(q.contains("التاريخ")||q.contains("النهارده")||q.contains("date"))return "النهارده "+new java.text.SimpleDateFormat("EEEE d MMMM",new Locale("ar","EG")).format(new Date());
   if(q.contains("الاوامر")||q.contains("help")||q.contains("مساعده"))return "تقدر تفتح التطبيقات، تجهز رسالة لجهة اتصال، تفتح الكاميرا والخرائط والإعدادات، تعمل تذكير، وتسألني عن الوقت والتاريخ. مثال: افتح واتساب واكتب وصلت لك؟ لمحمد. الرسالة هتتجهز وتراجعها قبل الإرسال.";
-  if(q.matches(".*(شكرا|متشكر|تسلم|thanks).*"))return "العفو، تحت أمرك. تحب أساعدك في إيه؟";
+  if(q.contains("انت مين")||q.contains("اسمك ايه"))return "أنا فايرس، مساعدك على الموبايل. أقدر أنفذ شوية أوامر محلية وأجهز رسائل وأرد على كلام بسيط من غير إنترنت.";\n  if(q.contains("قول نكته"))return "مرة كمبيوتر دخل امتحان، خرج قال: الأسئلة كلها كانت خارج نطاق المعالجة!";\n  if(q.contains("احكيلي"))return "تحب تسمع معلومة سريعة؟ الأخطبوط عنده ثلاثة قلوب.";\n  if(q.contains("مبسوط"))return "حلو. إيه اللي حصل وخلاك مبسوط؟";\n  if(q.contains("متضايق"))return "تحب تحكيلي إيه اللي مضايقك؟ أقدر أسمعك وأساعدك ترتب أفكارك.";\n  if(q.matches(".*(شكرا|متشكر|تسلم|thanks).*"))return "العفو، تحت أمرك. تحب أساعدك في إيه؟";
   if(q.matches(".*(تمام|ماشي|اوكي|حاضر).*"))return "تمام. قولّي الخطوة الجاية.";
   if(q.matches(".*(زهقان|ملان|طفشان).*"))return "نقدر نرتب يومك أو نراجع هدف أو نختار نشاط بسيط. تحب نبدأ بإيه؟";
   return "أنا فايرس. أقدر أرد على التحيات والأسئلة البسيطة وأشغّل الأوامر المحلية من غير إنترنت، لكن المحادثة المفتوحة زي نماذج الذكاء الاصطناعي محتاجة نموذج محلي أو اتصال إنترنت.";
