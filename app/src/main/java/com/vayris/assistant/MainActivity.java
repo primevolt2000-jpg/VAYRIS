@@ -80,7 +80,7 @@ public class MainActivity extends Activity {
  }
  void addHomeCard(LinearLayout parent,String icon,String title,String desc,Runnable action){
   LinearLayout card=new LinearLayout(this);card.setGravity(Gravity.CENTER_VERTICAL);card.setPadding((int)dp(15),(int)dp(10),(int)dp(15),(int)dp(10));
-  android.graphics.drawable.GradientDrawable surface=round(Color.argb(218,9,23,42),18);surface.setStroke((int)dp(1),Color.argb(48,cyan));card.setBackground(surface);
+  android.graphics.drawable.GradientDrawable surface=round(Color.argb(218,9,23,42),18);surface.setStroke((int)dp(1),Color.argb(48,Color.red(cyan),Color.green(cyan),Color.blue(cyan)));card.setBackground(surface);
   LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,(int)dp(76));cp.bottomMargin=(int)dp(10);parent.addView(card,cp);
   TextView mark=label(icon,25,cyan);mark.setGravity(Gravity.CENTER);mark.setPadding(0,0,0,0);card.addView(mark,new LinearLayout.LayoutParams((int)dp(44),-1));
   LinearLayout words=new LinearLayout(this);words.setOrientation(1);words.setPadding((int)dp(12),0,0,0);card.addView(words,new LinearLayout.LayoutParams(0,-2,1));
