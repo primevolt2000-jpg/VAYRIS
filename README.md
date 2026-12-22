@@ -1,34 +1,39 @@
 # VAYRIS
 
-A lightweight Android assistant for local commands, voice shortcuts, reminders, and caller announcements.
+Lightweight Android personal assistant focused on on-device commands, reminders, voice shortcuts, and optional caller announcements.
 
-## Current release
-- Version: 0.9.1
-- Android minimum: 6.0 (API 23)
+## Current preview
+- Version: 1.4.0
+- Minimum Android: 6.0 (API 23)
 - Target SDK: 28
 
-## No cloud AI token
-VAYRIS does not require a Hugging Face or other AI API token. Core commands run on the phone and do not depend on an AI service. Free-form generative conversation is not currently provided by a bundled local language model.
+## Cost and offline behavior
+- Core local commands, settings, reminders, and app-launch shortcuts do not require an AI subscription, API key, or per-request payment.
+- The app does not impose a usage quota on its local command parser.
+- Voice recognition uses the Android speech-recognition provider. VAYRIS requests offline recognition; on Android 12+ it uses the on-device recognizer when the device reports one is available. On older Android versions, offline recognition depends on the speech provider and installed language packs.
+- A speech provider, mobile data, or third-party app may have its own availability, data use, or terms. VAYRIS cannot promise unlimited free cloud speech or unlimited generative AI.
+- No general-purpose LLM is bundled. Open-ended AI conversation is not part of this preview.
 
-## Local commands
-- `مساعدة` / `help`
-- `افتح واتساب`, `افتح يوتيوب`, `افتح الخرائط`, `افتح المتصفح`
-- `افتح الكاميرا`, `افتح الرسائل`, `افتح الهاتف`, `افتح الإعدادات`
-- `شغل إعلان المكالمات`, `اقفل إعلان المكالمات`
-- `الوقت`, `التاريخ`
-- `فايرس وضع توني`, `فايرس وضع الإنترنت`, `فايرس وضع أوفلاين`, `فايرس وضع الدراسة`, `فايرس وضع المطور`, `فايرس وضع التركيز`
-- In Internet mode, a query opens the browser search page.
+## Voice
+- Start and stop voice listening from the chat screen.
+- Select an installed TTS voice and adjust speech rate and pitch.
+- The assistant can greet on startup; this can be disabled in Voice settings.
+- Voice listening runs as a foreground service with a persistent Android notification.
+- If the Android speech provider is unavailable, the service stops cleanly rather than retrying forever.
 
-Voice mode listens for “VAYRIS” or “فايرس” followed by a command and speaks back supported command responses. Android may restrict background app launches; if so, open VAYRIS and retry.
+## Local commands and integrations
+- Launch supported installed apps using Arabic or English phrases.
+- Open WhatsApp/SMS composers with a prepared message; the user reviews and sends it.
+- Open the dialer for a selected contact; VAYRIS does not place calls automatically.
+- Use Android Accessibility only after the user explicitly enables the service in system settings.
+- Integration shortcuts open compatible apps or Android intents. OAuth account connections and cloud sync are not implemented.
 
-## Caller announcements
-When enabled, the app announces incoming callers using Android text-to-speech. A saved contact name is used when available; otherwise the incoming number is announced when Android supplies it. Phone, Contacts, and (on some Android versions) Call Log permissions may be required. Call announcements can be turned off from Settings. The feature must be tested on the target phone and carrier because Android versions and manufacturers differ in how they expose caller IDs.
+## Caller announcements and privacy
+- Caller announcements are off by default.
+- Phone and Contacts permissions are requested only when the user turns this feature on.
+- Conversation history and settings are stored locally in app preferences.
+- No contact list or call history is uploaded by VAYRIS.
+- No bundled API token or shared cloud AI key is used.
 
-## Privacy and security
-- No shared API key or cloud AI token is bundled.
-- Caller identification uses permissions requested by Android at runtime.
-- Conversation history is stored locally in app preferences.
-- The app does not upload contacts or call history to a server.
-
-## Build
-The GitHub Actions workflow builds a debug APK and uploads it as a workflow artifact. A successful CI build does not replace testing on a physical Android device.
+## Build and verification
+GitHub Actions builds a debug APK. A successful CI build confirms compilation, not physical-device behavior. Test voice recognition, battery use, Android permissions, app launching, and Accessibility on the target phone before relying on them.
