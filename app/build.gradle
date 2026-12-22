@@ -3,5 +3,5 @@ plugins { id 'com.android.application' }
 android {
     namespace 'com.vayris.assistant'
     compileSdk 35
-    defaultConfig { applicationId 'com.vayris.assistant'; minSdk 23; targetSdk 28; versionCode 83; versionName '0.8.3' }
+    defaultConfig { applicationId 'com.vayris.assistant'; minSdk 23; targetSdk 28; versionCode 84; versionName '0.8.4' }
 }
