@@ -121,7 +121,7 @@ public class MainActivity extends Activity {
   if(q.contains("اسحب لفوق")||q.contains("مرر لفوق"))return dispatchAccess("UP","");
   if(q.contains("اسحب لتحت")||q.contains("مرر لتحت"))return dispatchAccess("DOWN","");
   java.util.regex.Matcher tap=java.util.regex.Pattern.compile("(?:اضغط على|دوس على|اختار|اختارلي)\\s+(.+)$").matcher(q);
-  if(tap.find())return dispatchAccess("CLICK",tap.group(1).trim());
+  if(tap.find()){String target=tap.group(1).trim();String t=normalizeArabic(target);if(t.contains("ارسال")||t.contains("حذف")||t.contains("شراء")||t.contains("دفع")||t.contains("نشر")||t.contains("اتصال")){new AlertDialog.Builder(this).setTitle("تأكيد الإجراء").setMessage("هل تريد بالفعل الضغط على «"+target+"» في التطبيق المفتوح؟").setNegativeButton("إلغاء",null).setPositiveButton("تأكيد",(d,w)->dispatchAccess("CLICK",target)).show();return true;}return dispatchAccess("CLICK",target);}
   java.util.regex.Matcher type=java.util.regex.Pattern.compile("(?:اكتب في التطبيق|اكتب في الخانه|اكتب)\\s+(.+)$").matcher(raw);
   if(type.find()&&(q.contains("في التطبيق")||q.contains("في الخانه")))return dispatchAccess("TYPE",type.group(1).trim());
   return false;
