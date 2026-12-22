@@ -318,11 +318,11 @@ public class MainActivity extends Activity {
 
 boolean handleMusicCommand(String raw,String q){
  String n=normalizeArabic(raw);
- String song=n.replaceFirst("^(?:(?:لو سمحت|من فضلك|ممكن|عايز|عاوز|عاوزه|عايزك|عاوزك|نفسي|ياريت|يا ريت)\\s+)*(?:شغل(?:لي|لنا)?|شغلي|تشغل(?:لي)?|اسمع(?:لي)?|سمعني|هات(?:لي)?|play)\\s+","")
+ String song=n.replaceFirst("^(?:(?:لو سمحت|من فضلك|ممكن|عايز|عاوز|عاوزه|عايزك|عاوزك|نفسي|ياريت|يا ريت)\\s+)*(?:اشغل(?:لي)?|شغل(?:لي|لنا)?|شغلي|تشغل(?:لي)?|اسمع(?:لي)?|سمعني|هات(?:لي)?|play)\\s+","")
   .replaceFirst("^(?:اغنيه|الاغنيه|موسيقى|الموسيقى|تراك|song|track)\\s*","")
   .replaceFirst("\\s+(?:على|في|من)\\s+(?:سبوتيفاي|spotify|المشغل|مشغل الموسيقى|الموبايل|التليفون)$","")
   .replaceFirst("\\s+(?:لو سمحت|من فضلك)$","").trim();
- boolean musicIntent=n.matches(".*(?:شغل|شغلي|شغللي|تشغل|اسمع|سمعني|هاتلي|هات|play).*")||
+ boolean musicIntent=n.matches(".*(?:اشغل|شغل|شغلي|شغللي|تشغل|اسمع|سمعني|هاتلي|هات|play).*")||
   n.contains("اغنيه")||n.contains("موسيقى")||n.contains("تراك");
  if(!musicIntent)return false;
  if(song.isEmpty()||song.equals(n)){
@@ -523,7 +523,7 @@ void placePendingCall(){
    else{Intent i=new Intent(Intent.ACTION_SENDTO,Uri.parse("smsto:"+Uri.encode(number)));i.putExtra("sms_body",body);startActivity(i);addMessage("assistant","الرسالة اتجهزت. راجعها واضغط إرسال في تطبيق الرسائل.");}
   }catch(Exception e){addMessage("assistant","ماقدرتش أفتح المحادثة. اتأكد إن التطبيق متثبت وجرب تاني.");}
  }
- String cleanCommand(String s){String q=s.trim().replaceAll("^[،,.!؟\\s]+|[،,.!؟\\s]+$","");q=q.replaceFirst("(?i)^(يا\\s+)?(?:فايرس|vayris)[،,:\\s]+","");String n=normalizeArabic(q);String[] fillers={"ممكن ","لو سمحت ","من فضلك ","عايز ","عاوز ","عاوزه ","نفسي ","يا ريت ","تقدر ","ينفع ","عايزك ","لو تقدر ","محتاج ","محتاجك ","ينفعلي "};boolean changed=true;while(changed){changed=false;for(String f:fillers)if(n.startsWith(normalizeArabic(f))){n=n.substring(normalizeArabic(f).length()).trim();changed=true;break;}}return n;}
+ String cleanCommand(String s){String q=s.trim().replaceAll("^[،,.!؟\\s]+|[،,.!؟\\s]+$","");q=q.replaceFirst("(?i)^(يا\\s+)?(?:فايرس|vayris)[،,:\\s]+","");String n=normalizeArabic(q);String[] fillers={"انا عايز ","انا عاوز ","انا عاوزه ","انا محتاج ","طب ","طيب ","بص ","معلش ","ياريت ","يا ريت ","ممكن ","لو سمحت ","من فضلك ","عايز ","عاوز ","عاوزه ","نفسي ","تقدر ","ينفع ","عايزك ","عاوزك ","لو تقدر ","محتاج ","محتاجك ","ينفعلي "};boolean changed=true;while(changed){changed=false;for(String f:fillers)if(n.startsWith(normalizeArabic(f))){n=n.substring(normalizeArabic(f).length()).trim();changed=true;break;}}return n;}
  String normalizeArabic(String s){return s.toLowerCase(Locale.ROOT).replace("أ","ا").replace("إ","ا").replace("آ","ا").replace("ة","ه").replace("ى","ي").replaceAll("[ًٌٍَُِّْـ]","").replaceAll("[^\\p{L}\\p{N} ]"," ").replaceAll("\\s+"," ").trim();}
  boolean isLaunchRequest(String q){String[] p={"افتحلي ","افتح ","افتحي ","فتحلي ","ممكن تفتحلي ","ممكن تفتح ","ممكن تشغل ","تفتحلي ","تفتح ","تشغل ","شغللي ","شغلي ","شغل ","شغّل ","وديني ","روح على ","روح ","ادخل على ","ادخل ","هاتلي ","هات ","ابدأ ","عايز افتح ","عاوز افتح ","نفسي افتح ","عايز اشغل ","عاوز اشغل ","ادخلني ","دخلني ","تدخلني ","خدني ","روحلي ","اروح على ","اروح ","عايز اروح ","عاوز اروح ","نفسي اروح "};for(String x:p)if(q.startsWith(x))return true;return false;}
  boolean tryNaturalAppLaunch(String q){
