@@ -11,6 +11,7 @@ public class VoiceService extends Service {
     private boolean active=false, retryScheduled=false, warnedUnavailable=false;
     private final Handler handler=new Handler(Looper.getMainLooper());
     private int retryDelayMs=1200;
+    private int lastReportedError=-1;
 
     @Override public void onCreate(){super.onCreate();createChannel();}
 
@@ -36,8 +37,9 @@ public class VoiceService extends Service {
 
     @Override public int onStartCommand(Intent i,int flags,int id){
         if(i!=null&&"STOP".equals(i.getAction())){stopSelf();return START_NOT_STICKY;}
-        startForeground(82,makeNotification("فايرس شغّال","جاهز لاستقبال أمرك الصوتي",true,0));
+        startForeground(82,makeNotification("فايرس شغّال","جاري تجهيز الميكروفون والتعرف على الكلام",true,0));
         active=true;
+        if(Build.VERSION.SDK_INT>=23&&checkSelfPermission("android.permission.RECORD_AUDIO")!=android.content.pm.PackageManager.PERMISSION_GRANTED){stopForUnavailable("إذن الميكروفون غير متاح. افتح VAYRIS واسمح باستخدام الميكروفون.");return START_NOT_STICKY;}
         if(!SpeechRecognizer.isRecognitionAvailable(this)){
             stopForUnavailable("خدمة التعرف على الكلام غير متاحة على الجهاز. تقدر تستخدم الأوامر المكتوبة.");
             return START_NOT_STICKY;
@@ -75,7 +77,7 @@ public class VoiceService extends Service {
                 recognizer=SpeechRecognizer.createSpeechRecognizer(this);
             }
             recognizer.setRecognitionListener(new RecognitionListener(){
-                public void onReadyForSpeech(Bundle b){retryDelayMs=1200;}
+                public void onReadyForSpeech(Bundle b){retryDelayMs=1200;lastReportedError=-1;NotificationManager nm=(NotificationManager)getSystemService(NOTIFICATION_SERVICE);if(nm!=null)nm.notify(82,makeNotification("فايرس بيسمعك","اتكلم بطبيعتك الآن",true,0));}
                 public void onBeginningOfSpeech(){}
                 public void onRmsChanged(float v){}
                 public void onBufferReceived(byte[] b){}
@@ -84,7 +86,12 @@ public class VoiceService extends Service {
                     if(!active)return;
                     if(e==SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS){
                         stopForUnavailable("صلاحية الميكروفون غير متاحة. فعّلها من إعدادات أندرويد.");
-                    }else scheduleListen();
+                    }else if(e==SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED||e==SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE){
+                        stopForUnavailable("لغة التعرف الصوتي غير متاحة في محرك أندرويد. نزّل حزمة العربية من إعدادات الصوت أو جرّب English.");
+                    }else{
+                        if(lastReportedError!=e){lastReportedError=e;notifyUser(describeSpeechError(e));}
+                        scheduleListen();
+                    }
                 }
                 public void onResults(Bundle b){
                     if(!active)return;
@@ -119,6 +126,19 @@ public class VoiceService extends Service {
         chat.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_SINGLE_TOP|Intent.FLAG_ACTIVITY_CLEAR_TOP);
         chat.putExtra("voice_command",command);
         try{startActivity(chat);}catch(Exception e){notifyUser("سمعت أمرك. افتح فايرس عشان أنفذه.");}
+    }
+
+    private String describeSpeechError(int code){
+        switch(code){
+            case SpeechRecognizer.ERROR_AUDIO:return "فايرس لم يستطع الوصول إلى الميكروفون. اقفل أي تطبيق يستخدمه ثم جرّب مجددًا.";
+            case SpeechRecognizer.ERROR_NETWORK:return "محرك التعرف الصوتي لم يستجب. جرّب تنزيل حزمة التعرف دون إنترنت من إعدادات Google/أندرويد.";
+            case SpeechRecognizer.ERROR_NETWORK_TIMEOUT:return "انتهت مهلة خدمة التعرف الصوتي. تحقق من محرك الصوت أو جرّب لاحقًا.";
+            case SpeechRecognizer.ERROR_NO_MATCH:return "لم ألتقط كلامًا واضحًا. قرّب الهاتف وتحدث بوضوح.";
+            case SpeechRecognizer.ERROR_RECOGNIZER_BUSY:return "خدمة التعرف مشغولة حاليًا. فايرس هيحاول تاني.";
+            case SpeechRecognizer.ERROR_SERVER:return "محرك التعرف الصوتي واجه مشكلة. راجع تحديثات تطبيق Google وحزم اللغة.";
+            case SpeechRecognizer.ERROR_SPEECH_TIMEOUT:return "لم أسمع كلامًا. قل الأمر بعد سماع إشارة الاستعداد.";
+            default:return "حصل خطأ في التعرف الصوتي (رمز "+code+"). راجع خدمة تحويل الكلام إلى نص في إعدادات أندرويد.";
+        }
     }
 
     private void notifyUser(String message){
