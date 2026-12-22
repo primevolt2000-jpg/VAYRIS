@@ -37,7 +37,7 @@ public class MainActivity extends Activity {
   scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.setVerticalScrollBarEnabled(false);messages=new LinearLayout(this);messages.setOrientation(1);messages.setPadding(18,18,18,20);scroll.addView(messages);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
   if(history.length()==0){
    LinearLayout welcome=new LinearLayout(this);welcome.setOrientation(1);welcome.setGravity(Gravity.CENTER);welcome.setPadding(18,0,18,22);messages.addView(welcome,new LinearLayout.LayoutParams(-1,0,1));
-   View orb=new View(this){Paint p=new Paint(3);protected void onDraw(Canvas c){float x=getWidth()/2f,y=getHeight()/2f;p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(1.5f);p.setColor(Color.rgb(0,110,147));c.drawCircle(x,y,53,p);p.setColor(Color.rgb(0,65,92));c.drawCircle(x,y,44,p);p.setStyle(Paint.Style.FILL);p.setColor(Color.rgb(0,185,219));c.drawCircle(x,y,34,p);p.setColor(Color.rgb(8,23,37));c.drawCircle(x,y,27,p);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(5);p.setStrokeJoin(Paint.Join.ROUND);p.setColor(Color.WHITE);Path v=new Path();v.moveTo(x-14,y-15);v.lineTo(x,y+16);v.lineTo(x+14,y-15);c.drawPath(v,p);}};
+   View orb=new BrainMark(116);
    LinearLayout.LayoutParams op=new LinearLayout.LayoutParams((int)dp(132),(int)dp(132));op.bottomMargin=23;welcome.addView(orb,op);
    TextView hello=label("جاهز أبدأ.",26,Color.WHITE);hello.setGravity(Gravity.CENTER);hello.setTypeface(Typeface.create("sans-serif-medium",Typeface.BOLD));hello.setPadding(0,0,0,7);welcome.addView(hello);
    TextView sub=label("مساعدك الشخصي، تحت أمرك",13,Color.rgb(139,158,179));sub.setGravity(Gravity.CENTER);sub.setPadding(0,0,0,22);welcome.addView(sub);
@@ -127,7 +127,7 @@ public class MainActivity extends Activity {
  void saveHistory(){prefs.edit().putString("history",history.toString()).apply();}
  void loadHistory(){try{history=new JSONArray(prefs.getString("history","[]"));}catch(Exception e){history=new JSONArray();}}
  void sendMessage(){if(busy)return;String pending=input.getText().toString().trim();if(pending.isEmpty())return;input.setText("");((InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(input.getWindowToken(),0);addMessage("user",pending);busy=true;showThinking();uiHandler.postDelayed(()->{removeThinking();processMessage(pending);busy=false;},520);}
- void processMessage(String s){if(s.isEmpty())return;if(switchModeCommand(s))return;String q=normalizeArabic(s);if(q.contains("فعل التحكم بالتطبيقات")||q.contains("اعدادات التحكم بالتطبيقات")){startActivity(new Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS));addMessage("assistant","فتحت إعدادات إمكانية الوصول. اختار VAYRIS وفعّل الخدمة.");return;}if(handleAccessibilityCommand(s,q))return;if(handleComposeMessage(s,q))return;
+ void processMessage(String s){if(s.isEmpty())return;if(pendingComposeContact!=null){String who=pendingComposeContact;boolean wa=pendingComposeWhatsapp;pendingComposeContact=null;pendingComposeWhatsapp=false;openMessageForContact(who,s,wa);return;}if(switchModeCommand(s))return;String q=normalizeArabic(s);if(q.contains("فعل التحكم بالتطبيقات")||q.contains("اعدادات التحكم بالتطبيقات")){startActivity(new Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS));addMessage("assistant","فتحت إعدادات إمكانية الوصول. اختار VAYRIS وفعّل الخدمة.");return;}if(handleAccessibilityCommand(s,q))return;if(handleComposeMessage(s,q))return;
   if(q.equals("مساعده")||q.equals("help")||q.contains("الاوامر")||q.contains("تقدر تعمل ايه")){addMessage("assistant",offlineReply("help"));return;}
   if(q.contains("وقف الاستماع")||q.contains("اقفل الصوت")||q.contains("اسكت يا فايرس")||q.contains("بطل تسمع")){stopVoice();addMessage("assistant","تمام، وقفت الاستماع الصوتي.");return;}
   if(q.contains("ابدأ الاستماع")||q.contains("شغل الصوت")||q.contains("اسمعني")||q.contains("ابدأ يا فايرس")){requestVoice();addMessage("assistant","شغّلت خدمة الاستماع.");return;}
@@ -180,8 +180,8 @@ public class MainActivity extends Activity {
   boolean whatsapp=q.contains("واتس")||q.contains("واتساب");
   boolean messaging=whatsapp||q.contains("رسائل")||q.contains("مسجات");
   if(!messaging||!(q.contains("اكتب")||q.contains("ابعت")||q.contains("ابعث")||q.contains("رساله")))return false;
-  String clean=raw.replaceAll("(?i)افتح(لي)?\\s+(ال)?واتس(اب)?"," ").trim();
-  java.util.regex.Matcher first=java.util.regex.Pattern.compile("(?:اكتب|ابعت|ابعث|بعت)\\s+(?:رسالة\\s+|رساله\\s+)?(.+?)\\s+(?:ل|الى|إلى)\\s+(.+)$").matcher(clean);
+  String clean=raw.replaceAll("(?i)افتح(لي)?\\s+(ال)?واتس(اب)?"," ").trim().replaceFirst("^و(?=اكتب|ابعت|ابعث)","");
+  java.util.regex.Matcher recipientOnly=java.util.regex.Pattern.compile("(?:اكتب|ابعت|ابعث|بعت)\\s+(?:رسالة|رساله)\\s+(?:ل|الى|إلى)\\s*(.+)$").matcher(clean);\n  if(recipientOnly.find()){pendingComposeContact=recipientOnly.group(1).trim();pendingComposeWhatsapp=whatsapp;addMessage("assistant","تمام. اكتب نص الرسالة اللي عايز تبعته لـ "+pendingComposeContact+".");return true;}\n  java.util.regex.Matcher first=java.util.regex.Pattern.compile("(?:اكتب|ابعت|ابعث|بعت)\\s+(?:رسالة\\s+|رساله\\s+)?(.+?)\\s+(?:ل|الى|إلى)\\s+(.+)$").matcher(clean);
   java.util.regex.Matcher second=java.util.regex.Pattern.compile("(?:اكتب|ابعت|ابعث|بعت)\\s+(?:رسالة|رساله)\\s+(?:ل|الى|إلى)\\s+([^:،]+)\\s*[:،]\\s*(.+)$").matcher(clean);
   String body=null,contact=null;
   if(second.find()){contact=second.group(1).trim();body=second.group(2).trim();}
