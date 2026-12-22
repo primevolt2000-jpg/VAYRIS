@@ -70,7 +70,7 @@ public class MainActivity extends Activity {
  }
  class ElectronBackgroundDrawable extends android.graphics.drawable.Drawable{
   Paint p=new Paint(3);float t=0;Runnable frame=new Runnable(){public void run(){t+=.035f;invalidateSelf();scheduleSelf(this,System.currentTimeMillis()+40);}};
-  ElectronBackgroundDrawable(){scheduleSelf(frame,System.currentTimeMillis()+40);}
+  ElectronBackgroundDrawable(){}
   public void draw(Canvas c){Rect b=getBounds();float w=b.width(),hh=b.height();c.drawColor(Color.rgb(6,12,22));
    p.setStyle(Paint.Style.FILL);for(int i=0;i<30;i++){double a=i*2.399963;float base=35+(i%6)*23;float x=(float)(w*.5+Math.cos(a+t*(.35+i%3*.08))*base*2.1);float y=(float)(hh*.5+Math.sin(a+t*(.4+i%4*.06))*base*3.2);if(x<0||x>w||y<0||y>hh)continue;p.setColor(Color.argb(20,0,170,220));c.drawCircle(x,y,dp(10),p);p.setColor(Color.argb(130,0,205,245));c.drawCircle(x,y,dp(i%3==0?2.1f:1.2f),p);}
    p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(dp(1));for(int j=0;j<5;j++){float yy=(hh*(j+1)/6f)+(float)Math.sin(t+j)*dp(9);p.setColor(Color.argb(20,0,150,205));c.drawLine(0,yy,w,yy,p);}
