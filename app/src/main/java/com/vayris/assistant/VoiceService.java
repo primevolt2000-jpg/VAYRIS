@@ -36,7 +36,7 @@ public class VoiceService extends Service {
             }
             public void onPartialResults(Bundle b){} public void onEvent(int t,Bundle b){}
         });
-        Intent r=new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);r.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);r.putExtra(RecognizerIntent.EXTRA_LANGUAGE,"ar-EG");r.putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE,"ar-EG");r.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS,false);recognizer.startListening(r);
+        Intent r=new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);r.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);r.putExtra(RecognizerIntent.EXTRA_LANGUAGE,"ar-EG");r.putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE,"ar-EG");r.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS,false);r.putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE,true);recognizer.startListening(r);
     }
     void runCommand(String command){
         Intent chat=new Intent(this,MainActivity.class);
