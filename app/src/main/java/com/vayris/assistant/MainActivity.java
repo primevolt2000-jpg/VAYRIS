@@ -68,7 +68,8 @@ public class MainActivity extends Activity {
   telemetry.setText("الرام  "+used+"/"+total+" ميجا     البطارية  "+(level<0?"--":level+"%")+"     الشبكة  "+(online?"متصل":"فاصل"));
  }catch(Exception e){if(telemetry!=null)telemetry.setText("SYSTEM CORE  •  READY");}}
  @Override protected void onResume(){super.onResume();if(telemetry!=null)updateTelemetry();}
- void updateModeStatus(){if(status!=null)status.setText("النظام شغّال  •  "+activeMode);}
+ String modeArabic(){if(activeMode.equals("TONY"))return "عام";if(activeMode.equals("INTERNET"))return "إنترنت";if(activeMode.equals("OFFLINE"))return "من غير إنترنت";if(activeMode.equals("STUDY"))return "دراسة";if(activeMode.equals("DEVELOPER"))return "مطور";if(activeMode.equals("FOCUS"))return "تركيز";return activeMode;}
+ void updateModeStatus(){if(status!=null)status.setText("النظام شغّال  •  وضع "+modeArabic());}
  boolean switchModeCommand(String raw){
   String q=raw.toLowerCase(Locale.ROOT).replace("أ","ا").replace("إ","ا").replace("آ","ا").replace("ة","ه").trim();
   if(!q.startsWith("فايرس")&&!q.startsWith("vayris")&&!q.startsWith("وضع ")&&!q.startsWith("مود "))return false;
@@ -80,8 +81,8 @@ public class MainActivity extends Activity {
   else if(q.contains("دراسه")||q.contains("study"))m="STUDY";
   else if(q.contains("مطور")||q.contains("developer")||q.contains("برمجه"))m="DEVELOPER";
   else if(q.contains("تركيز")||q.contains("focus"))m="FOCUS";
-  if(m==null){addMessage("assistant","حدد الوضع: توني، إنترنت، أوفلاين، دراسة، مطور، أو تركيز.");return true;}
-  activeMode=m;prefs.edit().putString("mode",m).apply();updateModeStatus();addMessage("assistant","تم تفعيل وضع "+m+".");return true;
+  if(m==null){addMessage("assistant","تقصد وضع عام، إنترنت، من غير إنترنت، دراسة، مطور، ولا تركيز؟");return true;}
+  activeMode=m;prefs.edit().putString("mode",m).apply();updateModeStatus();addMessage("assistant","تمام، فعلت وضع "+modeArabic()+".");return true;
  }
  void renderHistory(){messages.removeAllViews();for(int i=0;i<history.length();i++){JSONObject o=history.optJSONObject(i);if(o!=null)addBubble(o.optString("role"),o.optString("content"));}scroll.post(()->scroll.fullScroll(View.FOCUS_DOWN));}
  void addBubble(String role,String content){boolean user="user".equals(role);TextView t=label((user?"إنت":"فايرس")+"\n"+content,15,user?Color.WHITE:cyan);t.setBackground(round(user?Color.rgb(18,35,50):Color.rgb(7,20,32),18));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.setMargins(0,5,0,5);messages.addView(t,lp);}
