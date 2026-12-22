@@ -180,12 +180,13 @@ public class MainActivity extends Activity {
   boolean messaging=whatsapp||q.contains("رسائل")||q.contains("مسجات");
   if(!messaging||!(q.contains("اكتب")||q.contains("ابعت")||q.contains("ابعث")||q.contains("رساله")))return false;
   String clean=raw.replaceAll("(?i)افتح(لي)?\\s+(ال)?واتس(اب)?"," ").trim().replaceFirst("^و(?=اكتب|ابعت|ابعث)","");
-  java.util.regex.Matcher recipientOnly=java.util.regex.Pattern.compile("(?:اكتب|ابعت|ابعث|بعت)\\s+(?:رسالة|رساله)\\s+(?:ل|الى|إلى)\\s*(.+)$").matcher(clean);
-  if(recipientOnly.find()){pendingComposeContact=recipientOnly.group(1).trim();pendingComposeWhatsapp=whatsapp;addMessage("assistant","تمام. اكتب نص الرسالة اللي عايز تبعته لـ "+pendingComposeContact+".");return true;}\n  java.util.regex.Matcher first=java.util.regex.Pattern.compile("(?:اكتب|ابعت|ابعث|بعت)\\s+(?:رسالة\\s+|رساله\\s+)?(.+?)\\s+(?:ل|الى|إلى)\\s+(.+)$").matcher(clean);
+  java.util.regex.Matcher first=java.util.regex.Pattern.compile("(?:اكتب|ابعت|ابعث|بعت)\\s+(?:رسالة\\s+|رساله\\s+)?(.+?)\\s+(?:ل|الى|إلى)\\s+(.+)$").matcher(clean);
   java.util.regex.Matcher second=java.util.regex.Pattern.compile("(?:اكتب|ابعت|ابعث|بعت)\\s+(?:رسالة|رساله)\\s+(?:ل|الى|إلى)\\s+([^:،]+)\\s*[:،]\\s*(.+)$").matcher(clean);
   String body=null,contact=null;
   if(second.find()){contact=second.group(1).trim();body=second.group(2).trim();}
   else if(first.find()){body=first.group(1).trim();contact=first.group(2).trim();}
+  java.util.regex.Matcher recipientOnly=java.util.regex.Pattern.compile("(?:اكتب|ابعت|ابعث|بعت)\\s+(?:رسالة|رساله)\\s+(?:ل|الى|إلى)\\s*(.+)$").matcher(clean);
+  if(recipientOnly.find()){pendingComposeContact=recipientOnly.group(1).trim();pendingComposeWhatsapp=whatsapp;addMessage("assistant","تمام. اكتب نص الرسالة اللي عايز تبعته لـ "+pendingComposeContact+".");return true;}
   if(contact==null||body==null||body.isEmpty()){addMessage("assistant","قولها بطريقتك، مثال: افتح واتساب واكتب رسالة وصلت البيت لأمي. أو: اكتب رسالة لأمي: أنا وصلت.");return true;}
   if(checkSelfPermission(Manifest.permission.READ_CONTACTS)!=PackageManager.PERMISSION_GRANTED){addMessage("assistant","محتاج إذن جهات الاتصال عشان أبحث عن الاسم بدقة. وافق على الإذن وكرر الأمر.");requestPermissions(new String[]{Manifest.permission.READ_CONTACTS},92);return true;}
   openMessageForContact(contact,body,whatsapp);return true;
