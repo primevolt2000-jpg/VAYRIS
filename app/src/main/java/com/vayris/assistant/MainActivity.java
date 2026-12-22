@@ -1,5 +1,4 @@
 package com.vayris.assistant;
-
 import android.Manifest;
 import android.app.*;
 import android.content.*;
@@ -7,48 +6,35 @@ import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.os.*;
-import android.speech.tts.TextToSpeech;
 import android.view.*;
+import android.view.inputmethod.InputMethodManager;
 import android.widget.*;
+import org.json.*;
 import java.util.*;
 
 public class MainActivity extends Activity {
-    LinearLayout root, messages; EditText input; TextToSpeech tts; boolean speaking=false;
-    final int REQ=7;
-    int cyan=Color.rgb(0,205,255);
-    @Override public void onCreate(Bundle b){super.onCreate(b); getWindow().setStatusBarColor(Color.rgb(3,8,17)); getWindow().setNavigationBarColor(Color.BLACK); build();
-        tts=new TextToSpeech(this,s->{if(s==TextToSpeech.SUCCESS) tts.setLanguage(new Locale("ar"));});
-        add("VAYRIS","Systems online. Good to have you here. What are we working on?");
-    }
-    TextView label(String s,int size,int color){TextView t=new TextView(this);t.setText(s);t.setTextColor(color);t.setTextSize(size);t.setPadding(14,10,14,10);return t;}
-    void build(){
-        root=new LinearLayout(this);root.setOrientation(1);root.setPadding(18,18,18,12);root.setBackgroundColor(Color.rgb(3,8,17));setContentView(root);
-        TextView head=label("◈  V A Y R I S",27,cyan);head.setTypeface(null,Typeface.BOLD);root.addView(head);
-        root.addView(label("PERSONAL AI  •  TONY MODE",11,Color.LTGRAY));
-        TextView status=label("●  READY  |  WAKE WORD: “VAYRIS”",13,Color.GREEN);root.addView(status);
-        TextView orb=label("       ◉\n   V A Y R I S\n  VOICE ASSISTANT",24,cyan);orb.setGravity(Gravity.CENTER);orb.setPadding(8,28,8,28);root.addView(orb);
-        Button start=button("ACTIVATE BACKGROUND VOICE");root.addView(start);start.setOnClickListener(v->{
-            if(checkSelfPermission(Manifest.permission.RECORD_AUDIO)!=PackageManager.PERMISSION_GRANTED) requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO},REQ);
-            else startVoice();
-        });
-        ScrollView scroll=new ScrollView(this);messages=new LinearLayout(this);messages.setOrientation(1);scroll.addView(messages);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
-        input=new EditText(this);input.setSingleLine(true);input.setHint("Talk to VAYRIS...");input.setTextColor(Color.WHITE);input.setHintTextColor(Color.GRAY);root.addView(input);
-        Button send=button("SEND");root.addView(send);send.setOnClickListener(v->{String s=input.getText().toString().trim();if(!s.isEmpty()){input.setText("");handle(s);}});
-        TextView foot=label("HOME       CHAT       MEMORY       SETTINGS",11,Color.GRAY);foot.setGravity(Gravity.CENTER);root.addView(foot);
-    }
-    Button button(String s){Button b=new Button(this);b.setText(s);b.setTextColor(Color.WHITE);b.setBackgroundTintList(android.content.res.ColorStateList.valueOf(Color.rgb(0,90,145)));return b;}
-    void startVoice(){Intent i=new Intent(this,VoiceService.class);i.setAction("START");if(Build.VERSION.SDK_INT>=26)startForegroundService(i);else startService(i);add("VAYRIS","Background voice is active. Say “VAYRIS” followed by your command.");}
-    @Override public void onRequestPermissionsResult(int r,String[] p,int[] g){super.onRequestPermissionsResult(r,p,g);if(r==REQ&&g.length>0&&g[0]==0)startVoice();}
-    void add(String who,String msg){TextView t=label(who+"\n"+msg,15,who.equals("YOU")?Color.WHITE:cyan);messages.addView(t);}
-    void speak(String s){if(tts!=null)tts.speak(s,TextToSpeech.QUEUE_FLUSH,null,"vayris");}
-    void handle(String s){add("YOU",s);String q=s.toLowerCase(Locale.ROOT);
-        if(q.contains("واتساب")||q.contains("whatsapp")) open("com.whatsapp","WhatsApp");
-        else if(q.contains("يوتيوب")||q.contains("youtube")) open("com.google.android.youtube","YouTube");
-        else if(q.contains("خرائط")||q.contains("maps")) open("com.google.android.apps.maps","Maps");
-        else if(q.contains("متصفح")||q.contains("browser")||q.contains("chrome")) open("com.android.chrome","Browser");
-        else if(q.contains("الساعة")||q.contains("time")){String a="الوقت الآن "+new java.text.SimpleDateFormat("h:mm a",Locale.getDefault()).format(new Date());add("VAYRIS",a);speak(a);}
-        else {String a="تمام، فهمت إنك بتقول: "+s+". أقدر أنفذ أوامر التطبيقات المتاحة، لكن المحادثة الذكية المتقدمة تحتاج ربط نموذج ذكاء اصطناعي.";add("VAYRIS",a);speak(a);}
-    }
-    void open(String pkg,String name){Intent launch=getPackageManager().getLaunchIntentForPackage(pkg);if(launch==null){String a="مش لاقي "+name+" مثبت على الجهاز.";add("VAYRIS",a);speak(a);return;}new AlertDialog.Builder(this).setTitle("VAYRIS").setMessage("أفتح "+name+"؟").setNegativeButton("Cancel",null).setPositiveButton("Open",(d,w)->{startActivity(launch);add("VAYRIS","Opening "+name+".");}).show();}
-    @Override protected void onDestroy(){if(tts!=null)tts.shutdown();super.onDestroy();}
+ LinearLayout root,messages;EditText input;ScrollView scroll;TextView status;JSONArray history=new JSONArray();TextToSpeech tts;boolean busy=false;
+ final int REQ=7;int cyan=Color.rgb(0,205,255);SharedPreferences prefs;
+ @Override public void onCreate(Bundle b){super.onCreate(b);getWindow().setStatusBarColor(Color.rgb(3,8,17));getWindow().setNavigationBarColor(Color.BLACK);prefs=getSharedPreferences("vayris_chat",0);loadHistory();build();tts=new TextToSpeech(this,s->{if(s==TextToSpeech.SUCCESS)tts.setLanguage(new Locale("ar"));});if(history.length()==0)addMessage("assistant","Systems online. Finally, someone interesting. What are we building today?");status.setText(AiClient.getToken(this)==null?"AI NOT CONNECTED • SET UP TOKEN":"AI READY • DEEPSEEK FLASH");}
+ TextView label(String s,int z,int c){TextView t=new TextView(this);t.setText(s);t.setTextColor(c);t.setTextSize(z);t.setPadding(14,10,14,10);return t;}
+ void build(){root=new LinearLayout(this);root.setOrientation(1);root.setPadding(16,12,16,10);root.setBackgroundColor(Color.rgb(3,8,17));setContentView(root);
+ TextView head=label("◈  V A Y R I S",26,cyan);head.setTypeface(null,Typeface.BOLD);root.addView(head);root.addView(label("PERSONAL AI  •  TONY MODE",11,Color.LTGRAY));status=label("INITIALIZING...",12,Color.GREEN);root.addView(status);
+ LinearLayout top=new LinearLayout(this);Button voice=button("VOICE SERVICE"),settings=button("AI SETTINGS");top.addView(voice,new LinearLayout.LayoutParams(0,-2,1));top.addView(settings,new LinearLayout.LayoutParams(0,-2,1));root.addView(top);voice.setOnClickListener(v->requestVoice());settings.setOnClickListener(v->tokenDialog());
+ scroll=new ScrollView(this);messages=new LinearLayout(this);messages.setOrientation(1);scroll.addView(messages);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+ input=new EditText(this);input.setSingleLine(false);input.setMaxLines(4);input.setHint("Talk to VAYRIS...");input.setTextColor(Color.WHITE);input.setHintTextColor(Color.GRAY);root.addView(input);Button send=button("SEND  ➤");root.addView(send);send.setOnClickListener(v->sendMessage());TextView foot=label("HOME       CHAT       MEMORY       SETTINGS",10,Color.GRAY);foot.setGravity(Gravity.CENTER);root.addView(foot);renderHistory();}
+ Button button(String s){Button b=new Button(this);b.setText(s);b.setTextColor(Color.WHITE);b.setBackgroundTintList(android.content.res.ColorStateList.valueOf(Color.rgb(0,75,120)));return b;}
+ void renderHistory(){messages.removeAllViews();for(int i=0;i<history.length();i++){JSONObject o=history.optJSONObject(i);if(o!=null)addBubble(o.optString("role"),o.optString("content"));}scroll.post(()->scroll.fullScroll(View.FOCUS_DOWN));}
+ void addBubble(String role,String content){boolean user="user".equals(role);TextView t=label((user?"YOU":"VAYRIS")+"\n"+content,15,user?Color.WHITE:cyan);t.setBackgroundColor(user?Color.rgb(18,35,50):Color.rgb(7,20,32));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.setMargins(0,5,0,5);messages.addView(t,lp);}
+ void addMessage(String role,String content){try{JSONObject o=new JSONObject();o.put("role",role);o.put("content",content);history.put(o);while(history.length()>40){JSONArray n=new JSONArray();for(int i=1;i<history.length();i++)n.put(history.get(i));history=n;}saveHistory();addBubble(role,content);scroll.post(()->scroll.fullScroll(View.FOCUS_DOWN));}catch(Exception ignored){}}
+ void saveHistory(){prefs.edit().putString("history",history.toString()).apply();}
+ void loadHistory(){try{history=new JSONArray(prefs.getString("history","[]"));}catch(Exception e){history=new JSONArray();}}
+ void sendMessage(){if(busy)return;String s=input.getText().toString().trim();if(s.isEmpty())return;input.setText("");((InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(input.getWindowToken(),0);addMessage("user",s);
+ if(AiClient.getToken(this)==null){addMessage("assistant","I need an AI connection first. Open AI SETTINGS and add your Hugging Face token. Keep it private.");tokenDialog();return;}
+ busy=true;status.setText("THINKING...");AiClient.send(this,history,(answer,error)->runOnUiThread(()->{busy=false;if(error!=null){status.setText("AI CONNECTION ISSUE");addMessage("assistant","I couldn't reach the AI service: "+error+"\nNo paid fallback will be used.");}else{status.setText("AI READY • DEEPSEEK FLASH");addMessage("assistant",answer);if(tts!=null)tts.speak(answer,TextToSpeech.QUEUE_ADD,null,"vayris_reply");}}));}
+ void tokenDialog(){LinearLayout box=new LinearLayout(this);box.setOrientation(1);box.setPadding(18,8,18,0);EditText key=new EditText(this);key.setSingleLine(true);key.setHint("hf_... access token");key.setInputType(129);box.addView(key);String existing=AiClient.getToken(this);if(existing!=null)key.setText(existing);
+ new AlertDialog.Builder(this).setTitle("Connect VAYRIS AI").setMessage("Your Hugging Face token is stored encrypted on this phone. Never send it in chat or commit it to GitHub. Free usage is limited; VAYRIS will not enable paid fallback.").setView(box).setNegativeButton("Cancel",null).setNeutralButton("Remove token",(d,w)->{AiClient.clearToken(this);status.setText("AI NOT CONNECTED");}).setPositiveButton("Save securely",(d,w)->{try{String v=key.getText().toString().trim();if(v.isEmpty())throw new IllegalArgumentException("Token is empty");AiClient.saveToken(this,v);status.setText("AI READY • DEEPSEEK FLASH");Toast.makeText(this,"Token saved securely on this phone.",Toast.LENGTH_LONG).show();}catch(Exception e){Toast.makeText(this,"Could not save token: "+e.getMessage(),Toast.LENGTH_LONG).show();}}).show();}
+ void requestVoice(){if(checkSelfPermission(Manifest.permission.RECORD_AUDIO)!=PackageManager.PERMISSION_GRANTED)requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO},REQ);else startVoice();}
+ void startVoice(){Intent i=new Intent(this,VoiceService.class);i.setAction("START");if(Build.VERSION.SDK_INT>=26)startForegroundService(i);else startService(i);Toast.makeText(this,"VAYRIS voice service requested.",Toast.LENGTH_SHORT).show();}
+ @Override public void onRequestPermissionsResult(int r,String[] p,int[] g){super.onRequestPermissionsResult(r,p,g);if(r==REQ&&g.length>0&&g[0]==PackageManager.PERMISSION_GRANTED)startVoice();}
+ @Override protected void onDestroy(){if(tts!=null)tts.shutdown();super.onDestroy();}
 }
