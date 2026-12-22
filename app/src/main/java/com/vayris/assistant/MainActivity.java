@@ -62,6 +62,9 @@ public class MainActivity extends Activity {
   LinearLayout composer=new LinearLayout(this);composer.setGravity(Gravity.CENTER_VERTICAL);composer.setPadding(10,6,6,6);composer.setBackground(round(Color.rgb(12,27,42),20));LinearLayout.LayoutParams compLp=new LinearLayout.LayoutParams(-1,-2);compLp.setMargins(0,7,0,0);root.addView(composer,compLp);
   input=new EditText(this);input.setSingleLine(false);input.setMaxLines(4);input.setTextColor(Color.WHITE);input.setHintTextColor(Color.rgb(115,145,164));input.setHint("Message VAYRIS...");input.setTextSize(14);input.setBackgroundColor(Color.TRANSPARENT);input.setPadding(10,9,8,9);composer.addView(input,new LinearLayout.LayoutParams(0,-2,1));
   Button send=button("➤");send.setTextSize(18);send.setBackground(round(Color.rgb(0,115,157),16));composer.addView(send,new LinearLayout.LayoutParams(48,48));send.setOnClickListener(v->sendMessage());
+  LinearLayout nav=new LinearLayout(this);nav.setGravity(Gravity.CENTER);nav.setPadding(0,7,0,0);root.addView(nav,new LinearLayout.LayoutParams(-1,-2));
+  String[] navNames={"⌂  HOME","◉  CHAT","▤  MEMORY","⚙  SETTINGS"};
+  for(int n=0;n<navNames.length;n++){final int page=n;Button item=button(navNames[n]);item.setTextSize(9);item.setBackground(round(Color.rgb(8,24,38),13));LinearLayout.LayoutParams np=new LinearLayout.LayoutParams(0,42,1);np.setMargins(3,0,3,0);nav.addView(item,np);item.setOnClickListener(v->{if(page==0){scroll.smoothScrollTo(0,0);updateTelemetry();}else if(page==1){input.requestFocus();((InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).showSoftInput(input,InputMethodManager.SHOW_IMPLICIT);}else if(page==2){showMemoryDialog();}else{showSystemInfo();}});}
   renderHistory();
  }
  Button button(String text){Button b=new Button(this);b.setText(text);b.setTextColor(Color.WHITE);b.setTextSize(12);b.setAllCaps(false);b.setBackground(round(Color.rgb(0,92,130),16));return b;}
@@ -108,6 +111,7 @@ public class MainActivity extends Activity {
   if(activeMode.equals("INTERNET")){openWebSearch(s);return;}
   addMessage("assistant","الأمر وصل. أنا أنفذ الأوامر المحلية بدون AI. اكتب «مساعدة» لعرض الأوامر المتاحة.");}
 void launchApp(String pkg,String name){try{Intent i=getPackageManager().getLaunchIntentForPackage(pkg);if(i==null){addMessage("assistant","تطبيق "+name+" مش مثبت على الجهاز.");return;}startActivity(i);addMessage("assistant","تم فتح "+name+".");}catch(Exception e){addMessage("assistant","تعذر فتح "+name+".");}}
+void showMemoryDialog(){StringBuilder out=new StringBuilder();for(int i=Math.max(0,history.length()-20);i<history.length();i++){JSONObject item=history.optJSONObject(i);if(item!=null)out.append(item.optString("role").equals("user")?"YOU: ":"VAYRIS: ").append(item.optString("content")).append("\\n\\n");}if(out.length()==0)out.append("No saved conversation yet.");new AlertDialog.Builder(this).setTitle("VAYRIS MEMORY • RECENT CHAT").setMessage(out.toString()).setPositiveButton("CLOSE",null).show();}
 void showSystemInfo(){new AlertDialog.Builder(this).setTitle("VAYRIS SYSTEM").setMessage("Local command engine: active\\nAI token: not required\\nCall announcements: Phone and Contacts permissions\\nInternet search: opens your browser").setPositiveButton("OK",null).show();}
 void openWebSearch(String query){
   try{Intent i=new Intent(Intent.ACTION_WEB_SEARCH);i.putExtra("query",query);startActivity(i);}
