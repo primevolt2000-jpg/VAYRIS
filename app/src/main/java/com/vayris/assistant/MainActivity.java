@@ -329,6 +329,7 @@ double contactNameScore(String wanted,String wantedSound,String candidate){
  String n=normalizeArabic(candidate),sound=phoneticName(candidate);
  if(wanted.equals(n))return 1.0;
  if(!wantedSound.isEmpty()&&wantedSound.equals(sound))return 0.99;
+ if(!wantedSound.isEmpty())for(String token:n.split(" "))if(token.equals(wanted)||phoneticName(token).equals(wantedSound))return 0.97;
  if(n.startsWith(wanted)||wanted.startsWith(n)||n.contains(" "+wanted+" ")||wanted.contains(" "+n+" "))return 0.86;
  int max=Math.max(wantedSound.length(),sound.length());if(max==0)return 0;
  int distance=editDistance(wantedSound,sound);double score=1.0-(double)distance/max;
