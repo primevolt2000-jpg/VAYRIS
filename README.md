@@ -3,7 +3,7 @@
 Lightweight Android personal assistant focused on on-device commands, reminders, voice shortcuts, and optional caller announcements.
 
 ## Current preview
-- Version: 1.5.0 candidate
+- Version: 1.5.0 candidate (music parser regression tests included)
 - Minimum Android: 6.0 (API 23)
 - Target SDK: 28
 
