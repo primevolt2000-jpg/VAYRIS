@@ -19,6 +19,9 @@ public class MusicCommandParserTest {
     @Test public void doesNotTreatAppLaunchAsMusic() {
         assertFalse(MusicCommandParser.isMusicIntent("افتح واتساب"));
     }
+    @Test public void stripsLocalPlayerPreference() {
+        assertEquals("believer", MusicCommandParser.extractSongQuery("شغل أغنية Believer من الموبايل"));
+    }
     @Test public void asksForTitleWhenMissing() {
         assertEquals("", MusicCommandParser.extractSongQuery("شغل أغنية"));
     }
