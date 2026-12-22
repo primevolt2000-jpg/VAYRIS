@@ -122,8 +122,6 @@ public class MainActivity extends Activity {
   else if(key.equals("commands")){settingText(body,"جرّب صياغتك الطبيعية، مثل:");settingText(body,"• افتحلي واتساب / ممكن تفتح الواتس؟ / ودّيني ليوتيوب\n• كلم ماما / رن على أحمد / عايز أتصل ببابا\n• ابعت لأمي إني وصلت / جهّز رسالة لمحمد: أنا في الطريق\n• افتح الكاميرا أو الخرائط أو الإعدادات\n• ارجع / روح للشاشة الرئيسية / اسحب لفوق\n• ابحث عن أقرب مكتبة / شغّل الاستماع / وقف الاستماع");}
   else if(key.equals("about")){settingText(body,"VAYRIS 1.2.0\nمساعد أندرويد بأوامر محلية وتحكم صوتي. هذا الإصدار لا يحتوي على نموذج محادثة توليدي عام أو تسجيل دخول سحابي.");}
  }
- void showSystemInfo(){switchTab("settings");}
- void showCommandsDialog(){switchTab("settings");showSettingDetail("commands");}
 
  class NetworkMark extends View{
  Paint p=new Paint(3);float phase=0;Handler anim=new Handler(Looper.getMainLooper());Runnable tick=new Runnable(){public void run(){phase+=.012f;invalidate();anim.postDelayed(this,45);}};
@@ -206,12 +204,12 @@ public class MainActivity extends Activity {
  void loadHistory(){if(!prefs.getBoolean("history_enabled",true)){history=new JSONArray();return;}try{history=new JSONArray(prefs.getString("history","[]"));}catch(Exception e){history=new JSONArray();}}
  void sendMessage(){if(busy)return;String pending=input.getText().toString().trim();if(pending.isEmpty())return;input.setText("");((InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(input.getWindowToken(),0);addMessage("user",pending);busy=true;showThinking();uiHandler.postDelayed(()->{removeThinking();processMessage(pending);busy=false;},520);}
  void processMessage(String s){if(s.isEmpty())return;s=cleanCommand(s);if(pendingComposeContact!=null){String who=pendingComposeContact;boolean wa=pendingComposeWhatsapp;pendingComposeContact=null;pendingComposeWhatsapp=false;openMessageForContact(who,s,wa);return;}if(switchModeCommand(s))return;String q=normalizeArabic(s);if(q.contains("فعل التحكم بالتطبيقات")||q.contains("اعدادات التحكم بالتطبيقات")){startActivity(new Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS));addMessage("assistant","فتحت إعدادات إمكانية الوصول. اختار VAYRIS وفعّل الخدمة.");return;}if(handleAccessibilityCommand(s,q))return;if(handleCallCommand(s,q))return;if(handleComposeMessage(s,q))return;
-  if(q.equals("مساعده")||q.equals("help")||q.contains("الاوامر")||q.contains("تقدر تعمل ايه")){showCommandsDialog();return;}
+  if(q.equals("مساعده")||q.equals("help")||q.contains("الاوامر")||q.contains("تقدر تعمل ايه")){switchTab("settings");showSettingDetail("commands");return;}
   if(q.contains("وقف الاستماع")||q.contains("اقفل الصوت")||q.contains("اسكت يا فايرس")||q.contains("بطل تسمع")){stopVoice();addMessage("assistant","تمام، وقفت الاستماع الصوتي.");return;}
   if(q.contains("ابدأ الاستماع")||q.contains("شغل الصوت")||q.contains("اسمعني")||q.contains("ابدأ يا فايرس")){requestVoice();addMessage("assistant","شغّلت خدمة الاستماع.");return;}
   if(q.contains("شغل اعلان المكالمات")||q.contains("فعل اعلان المكالمات")){prefs.edit().putBoolean("announce_calls",true).apply();addMessage("assistant","إعلان المكالمات اتشغّل. اتأكد إنك مدي صلاحيات الهاتف وجهات الاتصال.");return;}
   if(q.contains("اقفل اعلان المكالمات")||q.contains("وقف اعلان المكالمات")){prefs.edit().putBoolean("announce_calls",false).apply();addMessage("assistant","إعلان المكالمات اتقفل.");return;}
-  if(q.contains("افتح اعدادات فايرس")||q.equals("اعدادات فايرس")||q.equals("الاعدادات")){showSystemInfo();return;}if(q.contains("افتح الاعدادات")||q.equals("اعدادات الموبايل")){try{startActivity(new Intent(android.provider.Settings.ACTION_SETTINGS));addMessage("assistant","فتحت إعدادات الموبايل.");}catch(Exception e){addMessage("assistant","مش قادر أفتح الإعدادات دلوقتي.");}return;}
+  if(q.contains("افتح اعدادات فايرس")||q.equals("اعدادات فايرس")||q.equals("الاعدادات")){switchTab("settings");return;}if(q.contains("افتح الاعدادات")||q.equals("اعدادات الموبايل")){try{startActivity(new Intent(android.provider.Settings.ACTION_SETTINGS));addMessage("assistant","فتحت إعدادات الموبايل.");}catch(Exception e){addMessage("assistant","مش قادر أفتح الإعدادات دلوقتي.");}return;}
   if(q.contains("افتح الواي فاي")||q.contains("اعدادات الواي فاي")){try{startActivity(new Intent(android.provider.Settings.ACTION_WIFI_SETTINGS));addMessage("assistant","فتحت إعدادات الواي فاي.");}catch(Exception e){addMessage("assistant","مش قادر أفتح إعدادات الواي فاي.");}return;}
   if(q.contains("افتح البلوتوث")||q.contains("اعدادات البلوتوث")){try{startActivity(new Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS));addMessage("assistant","فتحت إعدادات البلوتوث.");}catch(Exception e){addMessage("assistant","مش قادر أفتح إعدادات البلوتوث.");}return;}
   if(q.contains("افتح الكاميرا")||q.contains("شغل الكاميرا")||q.equals("الكاميرا")){try{startActivity(new Intent("android.media.action.IMAGE_CAPTURE"));addMessage("assistant","الكاميرا اتفتحت.");}catch(Exception e){addMessage("assistant","مش قادر أفتح الكاميرا.");}return;}
@@ -282,7 +280,7 @@ void dialNamedContact(String name){ArrayList<String> nums=new ArrayList<>();andr
 void dialContact(String number,String name){try{startActivity(new Intent(Intent.ACTION_DIAL,Uri.parse("tel:"+Uri.encode(number))));addMessage("assistant","فتحت شاشة الاتصال بـ "+name+". راجع الرقم واضغط اتصال بنفسك.");}catch(Exception e){addMessage("assistant","مش قادر أفتح شاشة الاتصال دلوقتي.");}}
  boolean handleComposeMessage(String raw,String q){
   boolean whatsapp=q.contains("واتس")||q.contains("واتساب");
-  boolean messageVerb=q.contains("ابعت")||q.contains("ابعث")||q.contains("بعت")||q.contains("اكتب")||q.contains("جهز")||q.contains("راسل");
+  boolean messageVerb=q.contains("ابعت")||q.contains("ابعث")||q.contains("بعت")||q.contains("اكتب")||q.contains("جهز")||q.contains("راسل")||q.contains("ابعتي")||q.contains("ابعتلي")||q.contains("ابعثلي")||q.contains("بعتلي")||q.contains("اكتبلي")||q.contains("جهزلي")||q.contains("قول ل")||q.contains("بلغ");
   boolean messaging=whatsapp||q.contains("رسائل")||q.contains("مسجات")||q.contains("رساله")||(messageVerb&&(q.contains(" ل")||q.contains(" الي")||q.contains(" الى")));
   if(!messaging||!messageVerb)return false;
   String clean=raw.replaceAll("(?i)افتح(لي)?\\s+(ال)?واتس(اب)?"," ").trim().replaceFirst("^و(?=اكتب|ابعت|ابعث|بعت|جهز)","");
@@ -323,12 +321,12 @@ void dialContact(String number,String name){try{startActivity(new Intent(Intent.
    else{Intent i=new Intent(Intent.ACTION_SENDTO,Uri.parse("smsto:"+Uri.encode(number)));i.putExtra("sms_body",body);startActivity(i);addMessage("assistant","فتحت رسالة إلى "+contact+" والنص جاهز. راجع المستلم قبل الإرسال.");}
   }catch(Exception e){addMessage("assistant","ماقدرتش أفتح المحادثة. اتأكد إن التطبيق متثبت وجرب تاني.");}
  }
- String cleanCommand(String s){String q=s.trim().replaceAll("^[،,.!؟\\s]+|[،,.!؟\\s]+$","");q=q.replaceFirst("(?i)^(يا\\s+)?(?:فايرس|vayris)[،,:\\s]+","");String n=normalizeArabic(q);String[] fillers={"ممكن ","لو سمحت ","من فضلك ","عايز ","عاوز ","عاوزه ","نفسي ","يا ريت ","تقدر ","ينفع ","عايزك "};boolean changed=true;while(changed){changed=false;for(String f:fillers)if(n.startsWith(normalizeArabic(f))){n=n.substring(normalizeArabic(f).length()).trim();changed=true;break;}}return n;}
+ String cleanCommand(String s){String q=s.trim().replaceAll("^[،,.!؟\\s]+|[،,.!؟\\s]+$","");q=q.replaceFirst("(?i)^(يا\\s+)?(?:فايرس|vayris)[،,:\\s]+","");String n=normalizeArabic(q);String[] fillers={"ممكن ","لو سمحت ","من فضلك ","عايز ","عاوز ","عاوزه ","نفسي ","يا ريت ","تقدر ","ينفع ","عايزك ","لو تقدر ","محتاج ","محتاجك ","ينفعلي "};boolean changed=true;while(changed){changed=false;for(String f:fillers)if(n.startsWith(normalizeArabic(f))){n=n.substring(normalizeArabic(f).length()).trim();changed=true;break;}}return n;}
  String normalizeArabic(String s){return s.toLowerCase(Locale.ROOT).replace("أ","ا").replace("إ","ا").replace("آ","ا").replace("ة","ه").replace("ى","ي").replaceAll("[ًٌٍَُِّْـ]","").replaceAll("[^\\p{L}\\p{N} ]"," ").replaceAll("\\s+"," ").trim();}
  boolean isLaunchRequest(String q){String[] p={"افتحلي ","افتح ","افتحي ","فتحلي ","ممكن تفتحلي ","ممكن تفتح ","ممكن تشغل ","تفتحلي ","تفتح ","تشغل ","شغللي ","شغلي ","شغل ","شغّل ","وديني ","روح على ","روح ","ادخل على ","ادخل ","هاتلي ","هات ","ابدأ ","عايز افتح ","عاوز افتح ","نفسي افتح ","عايز اشغل ","عاوز اشغل "};for(String x:p)if(q.startsWith(x))return true;return false;}
  boolean tryNaturalAppLaunch(String q){
  String n=normalizeArabic(q);
- boolean action=n.matches(".*(افتح|افتحلي|افتحي|فتح|شغل|شغلي|تشغل|تفتح|وديني|روح|ادخل|launch|open|start).*");
+ boolean action=n.matches(".*(افتح|افتحلي|افتحي|فتح|شغل|شغلي|تشغل|تفتح|وديني|روح|ادخل|هات|دخلني|عايز اروح|عاوز اروح|launch|open|start|take me to).*");
  if(!action)return false;
  String[] apps={"واتساب","واتس","واتس اب","يوتيوب","اليوتيوب","انستجرام","انستا","فيسبوك","فيس","تيليجرام","تلجرام","تيك توك","سبوتيفاي","كروم","جوجل كروم","خرائط","جوجل مابس","جيميل"};
  for(String app:apps){if(n.contains(normalizeArabic(app))){if(openNamedApp(app))return true;addMessage("assistant","مش لاقي تطبيق "+app+" متثبت على الموبايل.");return true;}}
