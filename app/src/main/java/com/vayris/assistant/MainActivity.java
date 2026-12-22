@@ -19,7 +19,7 @@ public class MainActivity extends Activity {
  LinearLayout root,messages,modeBar;EditText input;ScrollView scroll;TextView status,modeStatus,telemetry;JSONArray history=new JSONArray();TextToSpeech tts;boolean busy=false,speakNextReply=false;
  final int REQ=7;int cyan=Color.rgb(0,205,255);SharedPreferences prefs;String activeMode="TONY";
  final String[] modes={"TONY","INTERNET","OFFLINE","STUDY","DEVELOPER","FOCUS"};
- @Override public void onCreate(Bundle b){super.onCreate(b);getWindow().setStatusBarColor(Color.rgb(3,8,17));getWindow().setNavigationBarColor(Color.BLACK);prefs=getSharedPreferences("vayris_chat",0);loadHistory();activeMode=prefs.getString("mode","TONY");if(!Arrays.asList(modes).contains(activeMode))activeMode="TONY";build();tts=new TextToSpeech(this,s->{if(s==TextToSpeech.SUCCESS)tts.setLanguage(new Locale("ar"));});if(history.length()==0)addMessage("assistant","Systems online. Finally, someone interesting. What are we building today?");status.setText("LOCAL COMMAND SYSTEM • READY");handleVoiceIntent(getIntent());requestCallPermissions();}
+ @Override public void onCreate(Bundle b){super.onCreate(b);getWindow().setStatusBarColor(Color.rgb(3,8,17));getWindow().setNavigationBarColor(Color.BLACK);prefs=getSharedPreferences("vayris_chat",0);loadHistory();activeMode=prefs.getString("mode","TONY");if(!Arrays.asList(modes).contains(activeMode))activeMode="TONY";build();tts=new TextToSpeech(this,s->{if(s==TextToSpeech.SUCCESS)tts.setLanguage(new Locale("ar","EG"));});if(history.length()==0)addMessage("assistant","Systems online. Finally, someone interesting. What are we building today?");status.setText("LOCAL COMMAND SYSTEM • READY");handleVoiceIntent(getIntent());requestCallPermissions();}
  TextView label(String s,int z,int c){TextView t=new TextView(this);t.setText(s);t.setTextColor(c);t.setTextSize(z);t.setPadding(16,13,16,13);return t;}
  void handleVoiceIntent(Intent intent){if(intent==null)return;String command=intent.getStringExtra("voice_command");if(command!=null&&!command.trim().isEmpty()&&input!=null){intent.removeExtra("voice_command");input.setText(command);speakNextReply=true;sendMessage();}}
  @Override protected void onNewIntent(Intent intent){super.onNewIntent(intent);setIntent(intent);handleVoiceIntent(intent);}
@@ -69,7 +69,7 @@ public class MainActivity extends Activity {
  }catch(Exception e){if(telemetry!=null)telemetry.setText("SYSTEM CORE  •  READY");}}
  @Override protected void onResume(){super.onResume();if(telemetry!=null)updateTelemetry();}
  void renderModes(){modeBar.removeAllViews();for(String m:modes){Button b=button(m);b.setTextSize(10);b.setPadding(8,2,8,2);b.setBackgroundTintList(android.content.res.ColorStateList.valueOf(activeMode.equals(m)?Color.rgb(0,125,175):Color.rgb(24,42,58)));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-2,-2);lp.setMargins(3,2,3,2);modeBar.addView(b,lp);b.setOnClickListener(v->{activeMode=m;prefs.edit().putString("mode",m).apply();renderModes();updateModeStatus();});}}
- void updateModeStatus(){modeStatus.setText("MODE  •  "+activeMode+"     |     Say: فايرس وضع المطور");}
+ void updateModeStatus(){if(status!=null)status.setText("SYSTEM ONLINE  •  "+activeMode);}
  boolean switchModeCommand(String raw){
   String q=raw.toLowerCase(Locale.ROOT).replace("أ","ا").replace("إ","ا").replace("آ","ا").replace("ة","ه").trim();
   if(!q.startsWith("فايرس")&&!q.startsWith("vayris")&&!q.startsWith("وضع ")&&!q.startsWith("مود "))return false;
@@ -126,12 +126,12 @@ void openWebSearch(String query){
  }
  String offlineReply(String raw){
   String q=raw.toLowerCase(Locale.ROOT).trim();
-  if(q.matches(".*(السلام عليكم|ازيك|اهلا|مرحبا|hello|hi).*"))return "وعليكم السلام. VAYRIS جاهز. قل الأمر أو اكتب «مساعدة».";
-  if(q.contains("الوقت")||q.contains("الساعه")||q.contains("time"))return "الوقت الآن: "+new java.text.SimpleDateFormat("HH:mm",Locale.getDefault()).format(new Date());
-  if(q.contains("التاريخ")||q.contains("النهارده")||q.contains("date"))return "تاريخ اليوم: "+new java.text.SimpleDateFormat("EEEE، dd MMMM yyyy",new Locale("ar")).format(new Date());
-  if(q.contains("الأوضاع")||q.contains("الاوضاع")||q.contains("help")||q.contains("مساعدة"))return "الأوامر: فايرس وضع توني / إنترنت / أوفلاين / دراسة / مطور / تركيز؛ افتح واتساب؛ افتح يوتيوب؛ افتح الخرائط؛ افتح المتصفح؛ افتح الكاميرا؛ افتح الرسائل؛ افتح الهاتف؛ شغل إعلان المكالمات؛ اقفل إعلان المكالمات؛ الوقت؛ التاريخ؛ ابحث عن ... . لا تحتاج الأوامر إلى AI أو توكين.";
+  if(q.matches(".*(السلام عليكم|ازيك|اهلا|مرحبا|hello|hi).*"))return "وعليكم السلام! أنا فايرس، سامعك. قول عايز تعمل إيه.";
+  if(q.contains("الوقت")||q.contains("الساعه")||q.contains("time"))return "الساعة دلوقتي "+new java.text.SimpleDateFormat("h:mm a",new Locale("ar","EG")).format(new Date());
+  if(q.contains("التاريخ")||q.contains("النهارده")||q.contains("date"))return "النهارده "+new java.text.SimpleDateFormat("EEEE d MMMM",new Locale("ar","EG")).format(new Date());
+  if(q.contains("الأوضاع")||q.contains("الاوضاع")||q.contains("help")||q.contains("مساعدة"))return "قول الأمر بطريقتك، زي: افتح واتساب أو يوتيوب أو تيليجرام أو إنستجرام؛ افتح الكاميرا أو الصور أو الخرائط أو الإعدادات أو الواي فاي أو البلوتوث؛ افتح المنبه أو الحاسبة أو الرسائل أو جهات الاتصال؛ الساعة كام؛ النهارده كام؛ شغّل الاستماع؛ وقف الاستماع؛ شغّل إعلان المكالمات؛ اقفل إعلان المكالمات؛ ابحث عن أي حاجة. وتقدر تقول: فايرس وضع دراسة أو وضع تركيز أو وضع إنترنت. الأوامر دي بتشتغل من غير توكين.";
   if(q.matches(".*(شكرا|متشكر|thanks).*"))return "العفو. أنا جاهز للأوامر المحلية.";
-  return "أنا شغال من غير توكين. الأمر ده مش ضمن الأوامر المحلية المتاحة حاليًا. اكتب «مساعدة» لعرض اللي أقدر أنفذه.";
+  return "أنا فايرس، شغال من غير توكين. مش فاهم طلبك لسه؛ جرّب تقوله بطريقة أبسط أو اذكر اسم التطبيق.";
  }
  void reminderDialog(){
   EditText minutes=new EditText(this);minutes.setSingleLine(true);minutes.setInputType(2);minutes.setHint("Minutes from now (e.g. 15)");
