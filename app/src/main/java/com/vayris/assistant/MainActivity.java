@@ -97,7 +97,8 @@ public class MainActivity extends Activity {
   }
  }
  android.graphics.drawable.GradientDrawable round(int color,int radius){android.graphics.drawable.GradientDrawable d=new android.graphics.drawable.GradientDrawable();d.setColor(color);d.setCornerRadius(dp(radius));return d;}
- float dp(float x){return x*getResources().getDisplayMetrics().density;}\n float accentHue(){int v=prefs==null?0:prefs.getInt("accent_choice",0);return v==1?270f:(v==2?150f:190f);}
+ float dp(float x){return x*getResources().getDisplayMetrics().density;}
+ float accentHue(){int v=prefs==null?0:prefs.getInt("accent_choice",0);return v==1?270f:(v==2?150f:190f);}
  void updateTelemetry(){try{
   ActivityManager.MemoryInfo mi=new ActivityManager.MemoryInfo();((ActivityManager)getSystemService(ACTIVITY_SERVICE)).getMemoryInfo(mi);
   long used=(mi.totalMem-mi.availMem)/1024/1024;long total=mi.totalMem/1024/1024;
@@ -203,7 +204,8 @@ boolean handleCallCommand(String raw,String q){
  if(matches.size()>1){String[] choices=new String[matches.size()];for(int i=0;i<matches.size();i++)choices[i]=matches.get(i)[1]+" — "+matches.get(i)[0];new AlertDialog.Builder(this).setTitle("اختار الرقم الصحيح").setItems(choices,(d,i)->dialContact(matches.get(i)[0],matches.get(i)[1])).setNegativeButton("إلغاء",null).show();return true;}
  dialContact(matches.get(0)[0],matches.get(0)[1]);return true;
 }
-void dialNamedContact(String name){ArrayList<String> nums=new ArrayList<>();android.database.Cursor cur=null;try{cur=getContentResolver().query(ContactsContract.CommonDataKinds.Phone.CONTENT_URI,new String[]{ContactsContract.CommonDataKinds.Phone.NUMBER,ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME},null,null,null);if(cur!=null)while(cur.moveToNext())if(name.equals(cur.getString(1))&&cur.getString(0)!=null&&!nums.contains(cur.getString(0)))nums.add(cur.getString(0));}catch(Exception ignored){}finally{if(cur!=null)cur.close();}if(nums.size()==1){dialContact(nums.get(0),name);return;}if(nums.size()>1){String[] choices=nums.toArray(new String[0]);new AlertDialog.Builder(this).setTitle("اختار رقم "+name).setItems(choices,(d,i)->dialContact(choices[i],name)).setNegativeButton("إلغاء",null).show();return;}addMessage("assistant","جهة الاتصال دي مفيش لها رقم محفوظ.");}\nvoid dialContact(String number,String name){try{startActivity(new Intent(Intent.ACTION_DIAL,Uri.parse("tel:"+Uri.encode(number))));addMessage("assistant","فتحت شاشة الاتصال بـ "+name+". راجع الرقم واضغط اتصال بنفسك.");}catch(Exception e){addMessage("assistant","مش قادر أفتح شاشة الاتصال دلوقتي.");}}
+void dialNamedContact(String name){ArrayList<String> nums=new ArrayList<>();android.database.Cursor cur=null;try{cur=getContentResolver().query(ContactsContract.CommonDataKinds.Phone.CONTENT_URI,new String[]{ContactsContract.CommonDataKinds.Phone.NUMBER,ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME},null,null,null);if(cur!=null)while(cur.moveToNext())if(name.equals(cur.getString(1))&&cur.getString(0)!=null&&!nums.contains(cur.getString(0)))nums.add(cur.getString(0));}catch(Exception ignored){}finally{if(cur!=null)cur.close();}if(nums.size()==1){dialContact(nums.get(0),name);return;}if(nums.size()>1){String[] choices=nums.toArray(new String[0]);new AlertDialog.Builder(this).setTitle("اختار رقم "+name).setItems(choices,(d,i)->dialContact(choices[i],name)).setNegativeButton("إلغاء",null).show();return;}addMessage("assistant","جهة الاتصال دي مفيش لها رقم محفوظ.");}
+void dialContact(String number,String name){try{startActivity(new Intent(Intent.ACTION_DIAL,Uri.parse("tel:"+Uri.encode(number))));addMessage("assistant","فتحت شاشة الاتصال بـ "+name+". راجع الرقم واضغط اتصال بنفسك.");}catch(Exception e){addMessage("assistant","مش قادر أفتح شاشة الاتصال دلوقتي.");}}
  boolean handleComposeMessage(String raw,String q){
   boolean whatsapp=q.contains("واتس")||q.contains("واتساب");
   boolean messaging=whatsapp||q.contains("رسائل")||q.contains("مسجات")||q.contains("رساله");
