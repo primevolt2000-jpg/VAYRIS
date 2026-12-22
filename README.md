@@ -3,7 +3,7 @@
 Lightweight Android personal assistant focused on on-device commands, reminders, voice shortcuts, and optional caller announcements.
 
 ## Current preview
-- Version: 1.4.0
+- Version: 1.5.0 candidate
 - Minimum Android: 6.0 (API 23)
 - Target SDK: 28
 
@@ -22,9 +22,10 @@ Lightweight Android personal assistant focused on on-device commands, reminders,
 - If the Android speech provider is unavailable, the service stops cleanly rather than retrying forever.
 
 ## Local commands and integrations
-- Launch supported installed apps using Arabic or English phrases.
-- Open WhatsApp/SMS composers with a prepared message; the user reviews and sends it.
-- Open the dialer for a selected contact; VAYRIS does not place calls automatically.
+- Launch supported installed apps using conversational Arabic or English phrases and common app aliases.
+- Music requests are parsed from Arabic or English phrasing. VAYRIS sends a play-from-search request to Spotify when installed, then falls back to local audio search when Spotify is unavailable. Direct track playback depends on the receiving music app's intent support; some apps may show search results instead.
+- WhatsApp/SMS messages show a recipient-and-content confirmation inside VAYRIS, then open the supported composer. The user still completes the send action in the messaging app; silent WhatsApp sending is not implemented.
+- Calls require an explicit confirmation, then use Android's call permission and direct call intent.
 - Use Android Accessibility only after the user explicitly enables the service in system settings.
 - Integration shortcuts open compatible apps or Android intents. OAuth account connections and cloud sync are not implemented.
 
