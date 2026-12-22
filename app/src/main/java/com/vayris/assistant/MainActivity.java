@@ -147,7 +147,7 @@ public class MainActivity extends Activity {
  public void draw(Canvas c){Rect b=getBounds();float w=b.width(),hh=b.height();p.setShader(new LinearGradient(0,0,w,hh,new int[]{Color.rgb(3,7,20),Color.rgb(8,15,37),Color.rgb(3,9,24)},null,Shader.TileMode.CLAMP));c.drawRect(b,p);p.setShader(null);
  p.setShader(new RadialGradient(w*.22f,hh*.26f,Math.max(w,hh)*.62f,new int[]{Color.argb(48,34,45,160),Color.argb(15,0,150,205),Color.TRANSPARENT},null,Shader.TileMode.CLAMP));c.drawRect(b,p);p.setShader(null);
  p.setShader(new RadialGradient(w*.82f,hh*.72f,Math.max(w,hh)*.55f,new int[]{Color.argb(36,0,130,190),Color.TRANSPARENT},null,Shader.TileMode.CLAMP));c.drawRect(b,p);p.setShader(null);
- p.setStyle(Paint.Style.FILL);for(int i=0;i<stars.length;i++){float x=(stars[i][0]*w+(float)Math.sin(t+i)*dp(5)+w)%w;float y=(stars[i][1]*hh+(float)Math.cos(t*.7f+i)*dp(4)+hh)%hh;int alpha=(int)(90+75*(.5+.5*Math.sin(t*2+i)));p.setColor(Color.argb(alpha,185+(i%3)*25,210,255));c.drawCircle(x,y,dp(stars[i][2]),p);}
+ p.setStyle(Paint.Style.FILL);for(int i=0;i<stars.length;i++){float x=(stars[i][0]*w+t*dp(1.3f+(i%3)*.35f))%w;float y=(stars[i][1]*hh+t*dp(.35f+(i%2)*.15f))%hh;int alpha=(int)(90+75*(.5+.5*Math.sin(t*2+i)));p.setColor(Color.argb(alpha,185+(i%3)*25,210,255));c.drawCircle(x,y,dp(stars[i][2]),p);}
  float[][] n=new float[18][2];for(int i=0;i<n.length;i++){double a=i*2.399963+t*.12;float rr=dp(25+(i%5)*21);n[i][0]=w*.5f+(float)Math.cos(a)*rr*2.8f;n[i][1]=hh*.48f+(float)Math.sin(a)*rr*3.8f;}
  p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(dp(.7f));for(int i=0;i<n.length;i++){int j=(i+1)%n.length;p.setColor(Color.argb(22,55,190,235));c.drawLine(n[i][0],n[i][1],n[j][0],n[j][1],p);if(i%3==0)c.drawLine(n[i][0],n[i][1],w*.5f,hh*.48f,p);}
  p.setStyle(Paint.Style.FILL);for(int i=0;i<n.length;i++){p.setColor(Color.HSVToColor(150,new float[]{(accentHue()+t*35+i*9)%360,.75f,.9f}));c.drawCircle(n[i][0],n[i][1],dp(i%4==0?2f:1.1f),p);}
@@ -282,15 +282,20 @@ void dialNamedContact(String name){ArrayList<String> nums=new ArrayList<>();andr
 void dialContact(String number,String name){try{startActivity(new Intent(Intent.ACTION_DIAL,Uri.parse("tel:"+Uri.encode(number))));addMessage("assistant","فتحت شاشة الاتصال بـ "+name+". راجع الرقم واضغط اتصال بنفسك.");}catch(Exception e){addMessage("assistant","مش قادر أفتح شاشة الاتصال دلوقتي.");}}
  boolean handleComposeMessage(String raw,String q){
   boolean whatsapp=q.contains("واتس")||q.contains("واتساب");
-  boolean messaging=whatsapp||q.contains("رسائل")||q.contains("مسجات")||q.contains("رساله");
-  if(!messaging||!(q.contains("اكتب")||q.contains("ابعت")||q.contains("ابعث")||q.contains("رساله")))return false;
-  String clean=raw.replaceAll("(?i)افتح(لي)?\\s+(ال)?واتس(اب)?"," ").trim().replaceFirst("^و(?=اكتب|ابعت|ابعث)","");
-  java.util.regex.Matcher first=java.util.regex.Pattern.compile("(?:اكتب|ابعت|ابعث|بعت)\\s+(?:رسالة\\s+|رساله\\s+)?(.+?)\\s+(?:ل|الى|إلى)\\s*(.+)$").matcher(clean);
-  java.util.regex.Matcher second=java.util.regex.Pattern.compile("(?:اكتب|ابعت|ابعث|بعت)\\s+(?:رسالة|رساله)\\s+(?:ل|الى|إلى)\\s*([^:،]+)\\s*[:،]\\s*(.+)$").matcher(clean);
+  boolean messageVerb=q.contains("ابعت")||q.contains("ابعث")||q.contains("بعت")||q.contains("اكتب")||q.contains("جهز")||q.contains("راسل");
+  boolean messaging=whatsapp||q.contains("رسائل")||q.contains("مسجات")||q.contains("رساله")||(messageVerb&&(q.contains(" ل")||q.contains(" الي")||q.contains(" الى")));
+  if(!messaging||!messageVerb)return false;
+  String clean=raw.replaceAll("(?i)افتح(لي)?\\s+(ال)?واتس(اب)?"," ").trim().replaceFirst("^و(?=اكتب|ابعت|ابعث|بعت|جهز)","");
+  java.util.regex.Matcher first=java.util.regex.Pattern.compile("(?:اكتب|ابعت|ابعث|بعت|جهز|راسل)\\s+(?:رسالة\\s+|رساله\\s+)?(.+?)\\s+(?:ل|الى|إلى)\\s*(.+)$").matcher(clean);
+  java.util.regex.Matcher second=java.util.regex.Pattern.compile("(?:اكتب|ابعت|ابعث|بعت|جهز|راسل)\\s+(?:رسالة|رساله)\\s+(?:ل|الى|إلى)\\s*([^:،]+)\\s*[:،]\\s*(.+)$").matcher(clean);
+  java.util.regex.Matcher recipientColon=java.util.regex.Pattern.compile("(?:اكتب|ابعت|ابعث|بعت|جهز|راسل)\\s+(?:رسالة\\s*)?(?:ل|الى|إلى)\\s*([^:،]+)\\s*[:،]\\s*(.+)$").matcher(clean);
+  java.util.regex.Matcher recipientFirst=java.util.regex.Pattern.compile("(?:اكتب|ابعت|ابعث|بعت|جهز|راسل)\\s+(?:رساله\\s+)?(?:ل|الي|الى)\\s*(.+?)\\s+(?:اني|انني|ان|محتواها|وقولها|وقول)\\s+(.+)$").matcher(q);
   String body=null,contact=null;
-  if(second.find()){contact=second.group(1).trim();body=second.group(2).trim();}
+  if(recipientColon.find()){contact=recipientColon.group(1).trim();body=recipientColon.group(2).trim();}
+  else if(recipientFirst.find()){contact=recipientFirst.group(1).trim();body=recipientFirst.group(2).trim();}
+  else if(second.find()){contact=second.group(1).trim();body=second.group(2).trim();}
   else if(first.find()){body=first.group(1).trim();contact=first.group(2).trim();}
-  java.util.regex.Matcher recipientOnly=java.util.regex.Pattern.compile("(?:اكتب|ابعت|ابعث|بعت)\\s+(?:رسالة|رساله)\\s+(?:ل|الى|إلى)\\s*(.+)$").matcher(clean);
+  java.util.regex.Matcher recipientOnly=java.util.regex.Pattern.compile("(?:اكتب|ابعت|ابعث|بعت|جهز)\\s+(?:رسالة|رساله)?\\s*(?:ل|الى|إلى)\\s*(.+)$").matcher(clean);
   if(contact==null&&recipientOnly.find()){pendingComposeContact=recipientOnly.group(1).trim();pendingComposeWhatsapp=whatsapp;addMessage("assistant","تمام. اكتب نص الرسالة اللي عايز تبعته لـ "+pendingComposeContact+".");return true;}
   if(contact==null||body==null||body.isEmpty()){addMessage("assistant","قولها بطريقتك، مثال: افتح واتساب واكتب رسالة وصلت البيت لأمي. أو: اكتب رسالة لأمي: أنا وصلت.");return true;}
   if(checkSelfPermission(Manifest.permission.READ_CONTACTS)!=PackageManager.PERMISSION_GRANTED){addMessage("assistant","محتاج إذن جهات الاتصال عشان أبحث عن الاسم بدقة. وافق على الإذن وكرر الأمر.");requestPermissions(new String[]{Manifest.permission.READ_CONTACTS},92);return true;}
