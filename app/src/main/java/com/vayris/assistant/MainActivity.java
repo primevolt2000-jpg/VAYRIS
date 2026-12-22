@@ -334,7 +334,8 @@ boolean handleMusicCommand(String raw,String q){
  }
  if(song.matches("(?:واتساب|واتس|يوتيوب|انستجرام|فيسبوك|تيليجرام|تيك توك|سبوتيفاي|spotify|كروم|جوجل كروم|خرائط|جوجل مابس|جيميل)"))return false;
  String display=song;
- boolean spotifyInstalled=getPackageManager().getLaunchIntentForPackage("com.spotify.music")!=null;
+ boolean preferLocal=n.contains("من الموبايل")||n.contains("من الجهاز")||n.contains("من الملفات")||n.contains("من المشغل")||n.contains("من المشغل المحلي");
+ boolean spotifyInstalled=!preferLocal&&getPackageManager().getLaunchIntentForPackage("com.spotify.music")!=null;
  if(spotifyInstalled){
   try{
    Intent play=new Intent(MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH);
