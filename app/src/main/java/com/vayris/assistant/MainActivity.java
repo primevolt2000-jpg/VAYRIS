@@ -74,7 +74,7 @@ public class MainActivity extends Activity {
   ElectronBackgroundDrawable(){}
   public void draw(Canvas c){Rect b=getBounds();float w=b.width(),hh=b.height();c.drawColor(Color.rgb(6,12,22));
    p.setStyle(Paint.Style.FILL);for(int i=0;i<30;i++){double a=i*2.399963;float base=35+(i%6)*23;float x=(float)(w*.5+Math.cos(a+t*(.35+i%3*.08))*base*2.1);float y=(float)(hh*.5+Math.sin(a+t*(.4+i%4*.06))*base*3.2);if(x<0||x>w||y<0||y>hh)continue;p.setColor(Color.argb(20,0,170,220));c.drawCircle(x,y,dp(10),p);p.setColor(Color.HSVToColor(190,new float[]{(175+t*38+i*11)%360,0.82f,1f}));c.drawCircle(x,y,dp(i%3==0?2.1f:1.2f),p);}
-   p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(dp(1));for(int j=0;j<5;j++){float yy=(hh*(j+1)/6f)+(float)Math.sin(t+j)*dp(9);p.setColor(Color.HSVToColor(24,new float[]{(180+t*25+j*20)%360,0.8f,0.8f}));c.drawLine(0,yy,w,yy,p);}
+   p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(dp(1));for(int j=0;j<5;j++){float yy=(hh*(j+1)/6f)+(float)Math.sin(t+j)*dp(9);p.setColor(Color.HSVToColor(24,new float[]{(180+t*25+j*20)%360,0.8f,0.8f}));c.drawLine(0,yy,w,yy,p);}scheduleSelf(frame,SystemClock.uptimeMillis()+40);
   }
   public void setAlpha(int a){}public void setColorFilter(android.graphics.ColorFilter f){}public int getOpacity(){return android.graphics.PixelFormat.OPAQUE;}
  }
