@@ -16,7 +16,7 @@ import java.net.*;
 import java.util.*;
 
 public class MainActivity extends Activity {
- LinearLayout root,messages,modeBar;EditText input;ScrollView scroll;TextView status,modeStatus;JSONArray history=new JSONArray();TextToSpeech tts;boolean busy=false;
+ LinearLayout root,messages,modeBar;EditText input;ScrollView scroll;TextView status,modeStatus,telemetry;JSONArray history=new JSONArray();TextToSpeech tts;boolean busy=false;
  final int REQ=7;int cyan=Color.rgb(0,205,255);SharedPreferences prefs;String activeMode="TONY";
  final String[] modes={"TONY","INTERNET","OFFLINE","STUDY","DEVELOPER","FOCUS"};
  @Override public void onCreate(Bundle b){super.onCreate(b);getWindow().setStatusBarColor(Color.rgb(3,8,17));getWindow().setNavigationBarColor(Color.BLACK);prefs=getSharedPreferences("vayris_chat",0);loadHistory();activeMode=prefs.getString("mode","TONY");if(!Arrays.asList(modes).contains(activeMode))activeMode="TONY";build();tts=new TextToSpeech(this,s->{if(s==TextToSpeech.SUCCESS)tts.setLanguage(new Locale("ar"));});if(history.length()==0)addMessage("assistant","Systems online. Finally, someone interesting. What are we building today?");status.setText("LOCAL COMMAND SYSTEM • READY");handleVoiceIntent(getIntent());requestCallPermissions();}
@@ -34,6 +34,12 @@ public class MainActivity extends Activity {
   Button settings=button("⋯");settings.setTextSize(19);header.addView(settings,new LinearLayout.LayoutParams(44,46));settings.setOnClickListener(v->showSystemInfo());
 
   LinearLayout core=new LinearLayout(this);core.setGravity(Gravity.CENTER_VERTICAL);core.setPadding(15,12,15,12);core.setBackground(round(Color.rgb(8,31,48),20));LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,-2);cp.setMargins(0,12,0,8);root.addView(core,cp);
+  telemetry=label("MEMORY  --     BATTERY  --     NETWORK  --",9,Color.rgb(116,202,225));
+  telemetry.setTypeface(Typeface.MONOSPACE);
+  telemetry.setPadding(14,10,14,10);
+  telemetry.setBackground(round(Color.rgb(6,17,29),13));
+  LinearLayout.LayoutParams tlp=new LinearLayout.LayoutParams(-1,-2);tlp.setMargins(0,0,0,9);root.addView(telemetry,tlp);
+  updateTelemetry();
   TextView reactor=label("◉",36,cyan);reactor.setGravity(Gravity.CENTER);reactor.setBackground(round(Color.rgb(7,55,77),40));core.addView(reactor,new LinearLayout.LayoutParams(62,62));
   LinearLayout coreText=new LinearLayout(this);coreText.setOrientation(1);coreText.setPadding(13,0,0,0);core.addView(coreText,new LinearLayout.LayoutParams(0,-2,1));
   TextView coreTitle=label("SYSTEM CORE",11,Color.rgb(129,192,215));coreTitle.setPadding(0,0,0,3);coreText.addView(coreTitle);
@@ -60,6 +66,15 @@ public class MainActivity extends Activity {
  }
  Button button(String text){Button b=new Button(this);b.setText(text);b.setTextColor(Color.WHITE);b.setTextSize(12);b.setAllCaps(false);b.setBackground(round(Color.rgb(0,92,130),16));return b;}
  android.graphics.drawable.GradientDrawable round(int color,int radius){android.graphics.drawable.GradientDrawable d=new android.graphics.drawable.GradientDrawable();d.setColor(color);d.setCornerRadius(radius);return d;}
+ void updateTelemetry(){try{
+  ActivityManager.MemoryInfo mi=new ActivityManager.MemoryInfo();((ActivityManager)getSystemService(ACTIVITY_SERVICE)).getMemoryInfo(mi);
+  long used=(mi.totalMem-mi.availMem)/1024/1024;long total=mi.totalMem/1024/1024;
+  Intent battery=registerReceiver(null,new IntentFilter(Intent.ACTION_BATTERY_CHANGED));int level=battery==null?-1:battery.getIntExtra(android.os.BatteryManager.EXTRA_LEVEL,-1);
+  android.net.ConnectivityManager cm=(android.net.ConnectivityManager)getSystemService(CONNECTIVITY_SERVICE);
+  boolean online=cm!=null&&cm.getActiveNetworkInfo()!=null&&cm.getActiveNetworkInfo().isConnected();
+  telemetry.setText("RAM  "+used+"/"+total+" MB     BATTERY  "+(level<0?"--":level+"%")+"     LINK  "+(online?"ONLINE":"OFFLINE"));
+ }catch(Exception e){if(telemetry!=null)telemetry.setText("SYSTEM CORE  •  READY");}}
+ @Override protected void onResume(){super.onResume();if(telemetry!=null)updateTelemetry();}
  void renderModes(){modeBar.removeAllViews();for(String m:modes){Button b=button(m);b.setTextSize(10);b.setPadding(8,2,8,2);b.setBackgroundTintList(android.content.res.ColorStateList.valueOf(activeMode.equals(m)?Color.rgb(0,125,175):Color.rgb(24,42,58)));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-2,-2);lp.setMargins(3,2,3,2);modeBar.addView(b,lp);b.setOnClickListener(v->{activeMode=m;prefs.edit().putString("mode",m).apply();renderModes();updateModeStatus();});}}
  void updateModeStatus(){modeStatus.setText("MODE  •  "+activeMode+"     |     Say: فايرس وضع المطور");}
  boolean switchModeCommand(String raw){
