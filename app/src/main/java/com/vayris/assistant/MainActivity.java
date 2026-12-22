@@ -153,7 +153,7 @@ public class MainActivity extends Activity {
   if(isNegativeLaunch(q)){addMessage("assistant","تمام، مش هفتح أي تطبيق.");return;}
   if(isLaunchRequest(q)){
    String name=q;
-   String[] prefixes={"ممكن تفتحلي ","ممكن تفتح ","ممكن تشغل ","افتحلي ","افتح ","شغللي ","شغلي ","شغل ","شغلّي ","روح على ","روح ","ادخل على ","ادخل ","هاتلي ","هات ","عايز افتح ","عاوز افتح ","نفسي افتح ","عايز اشغل ","عاوز اشغل ","عايز اشغللي "};
+   String[] prefixes={"ممكن تفتحلي ","ممكن تفتح ","ممكن تشغل ","تفتحلي ","تفتح ","تشغل ","افتحلي ","افتح ","شغللي ","شغلي ","شغل ","شغلّي ","روح على ","روح ","ادخل على ","ادخل ","هاتلي ","هات ","عايز افتح ","عاوز افتح ","نفسي افتح ","عايز اشغل ","عاوز اشغل ","عايز اشغللي "};
    for(String prefix:prefixes){if(name.startsWith(prefix)){name=name.substring(prefix.length()).trim();break;}}
    if(name.startsWith("تطبيق "))name=name.substring(7).trim();
    if(name.isEmpty()){addMessage("assistant","عايز تفتح أنهي تطبيق؟");return;}
