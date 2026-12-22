@@ -48,7 +48,12 @@ public class VoiceService extends Service {
             Intent launch=getPackageManager().getLaunchIntentForPackage(pkg);
             if(launch!=null){launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);try{startActivity(launch);}catch(Exception ignored){notifyUser("Android blocked this launch. Open VAYRIS and retry the command.");}}
             else notifyUser("That app is not installed.");
-        } else notifyUser("I heard: "+command+". Open VAYRIS to continue this conversation.");
+        } else {
+            Intent chat=new Intent(this,MainActivity.class);
+            chat.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_SINGLE_TOP|Intent.FLAG_ACTIVITY_CLEAR_TOP);
+            chat.putExtra("voice_command",command);
+            try{startActivity(chat);}catch(Exception e){notifyUser("I heard your command. Open VAYRIS to continue.");}
+        }
     }
     void notifyUser(String message){
         Intent open=new Intent(this,MainActivity.class);PendingIntent pi=PendingIntent.getActivity(this,1,open,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
