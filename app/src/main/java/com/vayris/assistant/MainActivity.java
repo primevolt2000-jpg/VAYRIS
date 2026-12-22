@@ -133,25 +133,6 @@ void openWebSearch(String query){
   if(q.matches(".*(شكرا|متشكر|thanks).*"))return "العفو. أنا جاهز للأوامر المحلية.";
   return "أنا شغال من غير توكين. الأمر ده مش ضمن الأوامر المحلية المتاحة حاليًا. اكتب «مساعدة» لعرض اللي أقدر أنفذه.";
  }
- void searchWikipedia(String query){
-  busy=true;status.setText("SEARCHING • WIKIPEDIA");
-  new Thread(()->{
-   HttpURLConnection h=null;String result;
-   try{
-    String url="https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch="+URLEncoder.encode(query,"UTF-8")+"&gsrlimit=5&prop=extracts&exintro=1&explaintext=1&exsentences=3&format=json";
-    h=(HttpURLConnection)new URL(url).openConnection();h.setConnectTimeout(12000);h.setReadTimeout(18000);h.setRequestProperty("User-Agent","VAYRIS-Android/0.8.3");
-    int code=h.getResponseCode();if(code<200||code>=300)throw new Exception("HTTP "+code);
-    java.io.ByteArrayOutputStream out=new java.io.ByteArrayOutputStream();
-    try(java.io.InputStream in=h.getInputStream()){byte[] b=new byte[4096];int n;while((n=in.read(b))!=-1)out.write(b,0,n);}
-    JSONObject data=new JSONObject(out.toString("UTF-8"));JSONObject queryObj=data.optJSONObject("query");JSONObject pages=queryObj==null?null:queryObj.optJSONObject("pages");
-    if(pages==null||pages.length()==0)result="لم أجد نتائج موسوعية مناسبة. جرّب كلمات بحث أوضح.";
-    else{StringBuilder sb=new StringBuilder("نتائج من ويكيبيديا (ليست بحثًا شاملًا لكل الويب):\\n");java.util.Iterator<String> it=pages.keys();int count=0;while(it.hasNext()&&count++<5){JSONObject page=pages.getJSONObject(it.next());sb.append("\\n• ").append(page.optString("title")).append("\\n").append(page.optString("extract","لا يوجد ملخص.")).append("\\n");}result=sb.toString();}
-   }catch(Exception e){result="تعذر البحث الآن: "+e.getMessage()+"\\nتحقق من الإنترنت وحاول مرة أخرى.";}
-   finally{if(h!=null)h.disconnect();}
-   final String answer=result;runOnUiThread(()->{busy=false;status.setText("INTERNET • WIKIPEDIA");addMessage("assistant",answer);});
-  }).start();
- }
-
  void reminderDialog(){
   EditText minutes=new EditText(this);minutes.setSingleLine(true);minutes.setInputType(2);minutes.setHint("Minutes from now (e.g. 15)");
   EditText note=new EditText(this);note.setSingleLine(true);note.setHint("Reminder text");
