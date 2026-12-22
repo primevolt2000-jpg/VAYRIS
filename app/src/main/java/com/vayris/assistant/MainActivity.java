@@ -69,7 +69,7 @@ public class MainActivity extends Activity {
  protected void onDetachedFromWindow(){anim.removeCallbacks(tick);super.onDetachedFromWindow();}
  }
  class ElectronBackgroundDrawable extends android.graphics.drawable.Drawable{
- Paint p=new Paint(3);float t=0;float[][] stars=new float[105][3];Runnable frame=new Runnable(){public void run(){t+=.018f;invalidateSelf();scheduleSelf(this,SystemClock.uptimeMillis()+55);}};
+ Paint p=new Paint(3);float t=0;boolean started=false;float[][] stars=new float[105][3];Runnable frame=new Runnable(){public void run(){t+=.018f;invalidateSelf();scheduleSelf(this,SystemClock.uptimeMillis()+55);}};
  ElectronBackgroundDrawable(){java.util.Random random=new java.util.Random(7041);for(int i=0;i<stars.length;i++){stars[i][0]=random.nextFloat();stars[i][1]=random.nextFloat();stars[i][2]=.5f+random.nextFloat()*1.8f;}}
  public void draw(Canvas c){Rect b=getBounds();float w=b.width(),hh=b.height();p.setShader(new LinearGradient(0,0,w,hh,new int[]{Color.rgb(3,7,20),Color.rgb(8,15,37),Color.rgb(3,9,24)},null,Shader.TileMode.CLAMP));c.drawRect(b,p);p.setShader(null);
  p.setShader(new RadialGradient(w*.22f,hh*.26f,Math.max(w,hh)*.62f,new int[]{Color.argb(48,34,45,160),Color.argb(15,0,150,205),Color.TRANSPARENT},null,Shader.TileMode.CLAMP));c.drawRect(b,p);p.setShader(null);
