@@ -19,7 +19,7 @@ public class MainActivity extends Activity {
  LinearLayout root,messages,modeBar;EditText input;ScrollView scroll;TextView status,modeStatus;JSONArray history=new JSONArray();TextToSpeech tts;boolean busy=false;
  final int REQ=7;int cyan=Color.rgb(0,205,255);SharedPreferences prefs;String activeMode="TONY";
  final String[] modes={"TONY","INTERNET","OFFLINE","STUDY","DEVELOPER","FOCUS"};
- @Override public void onCreate(Bundle b){super.onCreate(b);getWindow().setStatusBarColor(Color.rgb(3,8,17));getWindow().setNavigationBarColor(Color.BLACK);prefs=getSharedPreferences("vayris_chat",0);loadHistory();activeMode=prefs.getString("mode","TONY");if(!Arrays.asList(modes).contains(activeMode))activeMode="TONY";build();tts=new TextToSpeech(this,s->{if(s==TextToSpeech.SUCCESS)tts.setLanguage(new Locale("ar"));});if(history.length()==0)addMessage("assistant","Systems online. Finally, someone interesting. What are we building today?");status.setText(AiClient.getToken(this)==null?"AI NOT CONNECTED • SET UP TOKEN":"AI READY • DEEPSEEK FLASH");handleVoiceIntent(getIntent());}
+ @Override public void onCreate(Bundle b){super.onCreate(b);getWindow().setStatusBarColor(Color.rgb(3,8,17));getWindow().setNavigationBarColor(Color.BLACK);prefs=getSharedPreferences("vayris_chat",0);loadHistory();activeMode=prefs.getString("mode","TONY");if(!Arrays.asList(modes).contains(activeMode))activeMode="TONY";build();tts=new TextToSpeech(this,s->{if(s==TextToSpeech.SUCCESS)tts.setLanguage(new Locale("ar"));});if(history.length()==0)addMessage("assistant","Systems online. Finally, someone interesting. What are we building today?");status.setText("LOCAL COMMAND SYSTEM • READY");handleVoiceIntent(getIntent());}
  TextView label(String s,int z,int c){TextView t=new TextView(this);t.setText(s);t.setTextColor(c);t.setTextSize(z);t.setPadding(16,13,16,13);return t;}
  void handleVoiceIntent(Intent intent){if(intent==null)return;String command=intent.getStringExtra("voice_command");if(command!=null&&!command.trim().isEmpty()&&input!=null){intent.removeExtra("voice_command");input.setText(command);sendMessage();}}
  @Override protected void onNewIntent(Intent intent){super.onNewIntent(intent);setIntent(intent);handleVoiceIntent(intent);}
@@ -31,14 +31,14 @@ public class MainActivity extends Activity {
   TextView head=label("VAYRIS",23,Color.WHITE);head.setTypeface(null,Typeface.BOLD);head.setPadding(0,0,0,1);names.addView(head);
   names.addView(label("PERSONAL INTELLIGENCE",9,Color.rgb(132,169,190)));
   status=label("INITIALIZING SYSTEM...",10,cyan);status.setPadding(0,5,0,0);names.addView(status);
-  Button settings=button("⚙");settings.setTextSize(19);header.addView(settings,new LinearLayout.LayoutParams(44,46));settings.setOnClickListener(v->tokenDialog());
+  Button settings=button("⋯");settings.setTextSize(19);header.addView(settings,new LinearLayout.LayoutParams(44,46));settings.setOnClickListener(v->showSystemInfo());
 
   LinearLayout core=new LinearLayout(this);core.setGravity(Gravity.CENTER_VERTICAL);core.setPadding(15,12,15,12);core.setBackground(round(Color.rgb(8,31,48),20));LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,-2);cp.setMargins(0,12,0,8);root.addView(core,cp);
   TextView reactor=label("◉",36,cyan);reactor.setGravity(Gravity.CENTER);reactor.setBackground(round(Color.rgb(7,55,77),40));core.addView(reactor,new LinearLayout.LayoutParams(62,62));
   LinearLayout coreText=new LinearLayout(this);coreText.setOrientation(1);coreText.setPadding(13,0,0,0);core.addView(coreText,new LinearLayout.LayoutParams(0,-2,1));
   TextView coreTitle=label("SYSTEM CORE",11,Color.rgb(129,192,215));coreTitle.setPadding(0,0,0,3);coreText.addView(coreTitle);
   TextView coreState=label("Ready for your command",16,Color.WHITE);coreState.setTypeface(null,Typeface.BOLD);coreState.setPadding(0,0,0,3);coreText.addView(coreState);
-  coreText.addView(label("VOICE  •  AI  •  AUTOMATION",9,Color.rgb(105,150,174)));
+  coreText.addView(label("VOICE  •  LOCAL COMMANDS  •  CALL ALERTS",9,Color.rgb(105,150,174)));
 
   LinearLayout actions=new LinearLayout(this);actions.setPadding(0,3,0,7);root.addView(actions);
   Button voice=button("◉   VOICE");Button reminder=button("＋   REMINDER");
@@ -81,25 +81,32 @@ public class MainActivity extends Activity {
  void addMessage(String role,String content){try{JSONObject o=new JSONObject();o.put("role",role);o.put("content",content);history.put(o);while(history.length()>40){JSONArray n=new JSONArray();for(int i=1;i<history.length();i++)n.put(history.get(i));history=n;}saveHistory();addBubble(role,content);scroll.post(()->scroll.fullScroll(View.FOCUS_DOWN));}catch(Exception ignored){}}
  void saveHistory(){prefs.edit().putString("history",history.toString()).apply();}
  void loadHistory(){try{history=new JSONArray(prefs.getString("history","[]"));}catch(Exception e){history=new JSONArray();}}
- void sendMessage(){if(busy)return;String s=input.getText().toString().trim();if(s.isEmpty())return;input.setText("");((InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(input.getWindowToken(),0);addMessage("user",s);if(switchModeCommand(s))return;
- if(activeMode.equals("INTERNET")&&(s.startsWith("ابحث ")||s.startsWith("search ")||s.startsWith("دور على "))) {openWebSearch(s.replaceFirst("(?i)^(ابحث|search|دور على)\\s*",""));return;}
- if(activeMode.equals("OFFLINE")){addMessage("assistant",offlineReply(s));return;}
- if(AiClient.getToken(this)==null){addMessage("assistant","I need an AI connection first. Open AI SETTINGS and add your Hugging Face token. Keep it private.");tokenDialog();return;}
- busy=true;status.setText("THINKING • "+activeMode);AiClient.send(this,history,activeMode.equals("INTERNET")?"TONY":activeMode,(answer,error)->runOnUiThread(()->{busy=false;if(error!=null){status.setText("AI CONNECTION ISSUE");addMessage("assistant","I couldn't reach the AI service: "+error+"\nNo paid fallback will be used.");}else{status.setText("AI READY • "+activeMode);addMessage("assistant",answer);if(tts!=null)tts.speak(answer,TextToSpeech.QUEUE_ADD,null,"vayris_reply");}}));}
-
- void openWebSearch(String query){
+ void sendMessage(){if(busy)return;String s=input.getText().toString().trim();if(s.isEmpty())return;input.setText("");((InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(input.getWindowToken(),0);addMessage("user",s);if(switchModeCommand(s))return;String q=s.toLowerCase(Locale.ROOT).trim();
+  if(q.equals("مساعدة")||q.equals("help")||q.contains("الأوامر")||q.contains("الاوامر")){addMessage("assistant",offlineReply("help"));return;}
+  if(activeMode.equals("INTERNET")&&(q.startsWith("ابحث ")||q.startsWith("search ")||q.startsWith("دور على "))){openWebSearch(s.replaceFirst("(?i)^(ابحث|search|دور على)\\\\s*",""));return;}
+  if(q.contains("افتح واتساب")||q.contains("شغل واتساب")){launchApp("com.whatsapp","واتساب");return;}
+  if(q.contains("افتح يوتيوب")||q.contains("شغل يوتيوب")){launchApp("com.google.android.youtube","يوتيوب");return;}
+  if(q.contains("افتح الخرائط")||q.contains("افتح خرائط")){launchApp("com.google.android.apps.maps","الخرائط");return;}
+  if(q.contains("افتح المتصفح")||q.contains("افتح كروم")){launchApp("com.android.chrome","المتصفح");return;}
+  if(q.contains("افتح الاعدادات")){try{startActivity(new Intent(android.provider.Settings.ACTION_SETTINGS));addMessage("assistant","فتحت إعدادات الجهاز.");}catch(Exception e){addMessage("assistant","تعذر فتح إعدادات الجهاز.");}return;}
+  if(q.contains("الوقت")||q.contains("الساعه")||q.contains("التاريخ")||q.contains("النهارده")||q.contains("date")||q.contains("time")||q.contains("السلام عليكم")||q.equals("مرحبا")||q.equals("ازيك")||q.contains("شكرا")||q.contains("thanks")){addMessage("assistant",offlineReply(s));return;}
+  if(activeMode.equals("INTERNET")){openWebSearch(s);return;}
+  addMessage("assistant","الأمر وصل. أنا أنفذ الأوامر المحلية بدون AI. اكتب «مساعدة» لعرض الأوامر المتاحة.");}
+void launchApp(String pkg,String name){try{Intent i=getPackageManager().getLaunchIntentForPackage(pkg);if(i==null){addMessage("assistant","تطبيق "+name+" مش مثبت على الجهاز.");return;}startActivity(i);addMessage("assistant","تم فتح "+name+".");}catch(Exception e){addMessage("assistant","تعذر فتح "+name+".");}}
+void showSystemInfo(){new AlertDialog.Builder(this).setTitle("VAYRIS SYSTEM").setMessage("Local command engine: active\\nAI token: not required\\nCall announcements: Phone and Contacts permissions\\nInternet search: opens your browser").setPositiveButton("OK",null).show();}
+void openWebSearch(String query){
   try{Intent i=new Intent(Intent.ACTION_WEB_SEARCH);i.putExtra("query",query);startActivity(i);}
   catch(Exception e){try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://www.google.com/search?q="+URLEncoder.encode(query,"UTF-8"))));}catch(Exception x){addMessage("assistant","تعذر فتح المتصفح. تحقق من وجود متصفح على الجهاز.");return;}}
   addMessage("assistant","فتحت البحث على الويب في المتصفح. نتائج البحث ستظهر خارجه.");
  }
  String offlineReply(String raw){
   String q=raw.toLowerCase(Locale.ROOT).trim();
-  if(q.matches(".*(السلام عليكم|ازيك|اهلا|مرحبا|hello|hi).*"))return "وعليكم السلام. أنا VAYRIS في وضع Offline. أقدر أنفذ أوامر محلية بسيطة من غير اتصال.";
+  if(q.matches(".*(السلام عليكم|ازيك|اهلا|مرحبا|hello|hi).*"))return "وعليكم السلام. VAYRIS جاهز. قل الأمر أو اكتب «مساعدة».";
   if(q.contains("الوقت")||q.contains("الساعه")||q.contains("time"))return "الوقت الآن: "+new java.text.SimpleDateFormat("HH:mm",Locale.getDefault()).format(new Date());
   if(q.contains("التاريخ")||q.contains("النهارده")||q.contains("date"))return "تاريخ اليوم: "+new java.text.SimpleDateFormat("EEEE، dd MMMM yyyy",new Locale("ar")).format(new Date());
-  if(q.contains("الأوضاع")||q.contains("الاوضاع")||q.contains("help")||q.contains("مساعدة"))return "الأوامر المتاحة: فايرس وضع توني / إنترنت / أوفلاين / دراسة / مطور / تركيز. في Offline أقدر أعرض الوقت والتاريخ وأجاوب على التحيات وأبدّل الأوضاع. المحادثة الحرة تحتاج نموذجًا محليًا أو اتصالًا.";
+  if(q.contains("الأوضاع")||q.contains("الاوضاع")||q.contains("help")||q.contains("مساعدة"))return "الأوامر: فايرس وضع توني / إنترنت / أوفلاين / دراسة / مطور / تركيز؛ افتح واتساب؛ افتح يوتيوب؛ افتح الخرائط؛ افتح المتصفح؛ الوقت؛ التاريخ؛ ابحث عن ... . لا تحتاج الأوامر إلى AI أو توكين.";
   if(q.matches(".*(شكرا|متشكر|thanks).*"))return "العفو. أنا جاهز للأوامر المحلية.";
-  return "استلمت رسالتك، لكن وضع Offline الحالي لا يحتوي نموذج لغة محليًا؛ لذلك لا أقدر أعمل محادثة ذكية كاملة من غير اتصال. جرّب: الوقت، التاريخ، المساعدة، أو أمر تغيير الوضع.";
+  return "أنا شغال من غير توكين. الأمر ده مش ضمن الأوامر المحلية المتاحة حاليًا. اكتب «مساعدة» لعرض اللي أقدر أنفذه.";
  }
  void searchWikipedia(String query){
   busy=true;status.setText("SEARCHING • WIKIPEDIA");
@@ -129,8 +136,6 @@ public class MainActivity extends Activity {
   }).show();
  }
  void saveReminderRecord(int id,long when,String message){try{JSONArray a=new JSONArray(prefs.getString("scheduled_reminders","[]"));JSONObject o=new JSONObject();o.put("id",id);o.put("when",when);o.put("message",message);a.put(o);prefs.edit().putString("scheduled_reminders",a.toString()).apply();}catch(Exception ignored){}}
- void tokenDialog(){LinearLayout box=new LinearLayout(this);box.setOrientation(1);box.setPadding(18,8,18,0);EditText key=new EditText(this);key.setSingleLine(true);key.setHint("hf_... access token");key.setInputType(129);box.addView(key);String existing=AiClient.getToken(this);if(existing!=null)key.setText(existing);
- new AlertDialog.Builder(this).setTitle("Connect VAYRIS AI").setMessage("Your Hugging Face token is stored encrypted on this phone. Never send it in chat or commit it to GitHub. Free usage is limited; VAYRIS will not enable paid fallback. INTERNET mode opens your browser search separately.").setView(box).setNegativeButton("Cancel",null).setNeutralButton("Remove token",(d,w)->{AiClient.clearToken(this);status.setText("AI NOT CONNECTED");}).setPositiveButton("Save securely",(d,w)->{try{String v=key.getText().toString().trim();if(v.isEmpty())throw new IllegalArgumentException("Token is empty");AiClient.saveToken(this,v);status.setText("AI READY • DEEPSEEK FLASH");Toast.makeText(this,"Token saved securely on this phone.",Toast.LENGTH_LONG).show();}catch(Exception e){Toast.makeText(this,"Could not save token: "+e.getMessage(),Toast.LENGTH_LONG).show();}}).show();}
  void requestVoice(){if(checkSelfPermission(Manifest.permission.RECORD_AUDIO)!=PackageManager.PERMISSION_GRANTED)requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO},REQ);else startVoice();}
  void startVoice(){Intent i=new Intent(this,VoiceService.class);i.setAction("START");if(Build.VERSION.SDK_INT>=26)startForegroundService(i);else startService(i);Toast.makeText(this,"VAYRIS voice service requested.",Toast.LENGTH_SHORT).show();}
  @Override public void onRequestPermissionsResult(int r,String[] p,int[] g){super.onRequestPermissionsResult(r,p,g);if(r==REQ&&g.length>0&&g[0]==PackageManager.PERMISSION_GRANTED)startVoice();}
