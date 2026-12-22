@@ -226,7 +226,14 @@ void dialNamedContact(String name){ArrayList<String> nums=new ArrayList<>();andr
    String wanted=normalizeArabic(prefs.getString("contact_alias_"+normalizeArabic(contact),contact));
    if(cur!=null)while(cur.moveToNext()){String display=cur.getString(1);if(display!=null&&normalizeArabic(display).equals(wanted)){String number=cur.getString(0);if(number!=null&&!numbers.contains(number))numbers.add(number);}}
   }catch(Exception ignored){}finally{if(cur!=null)cur.close();}
-  if(numbers.isEmpty()){addMessage("assistant","مش لاقي اسم مطابق تماماً لـ «"+contact+"». عشان مايبعتش لشخص غلط، استخدم الاسم المحفوظ في جهات الاتصال بالحروف نفسها.");return;}
+  if(numbers.isEmpty()){
+   String key="contact_alias_"+normalizeArabic(contact);String saved=prefs.getString(key,null);
+   if(saved==null&&Arrays.asList("امي","ماما","والدتي","الوالده","ابويا","بابا","والدي","الوالد").contains(normalizeArabic(contact))){
+    LinkedHashMap<String,Boolean> names=new LinkedHashMap<>();android.database.Cursor pick=null;try{pick=getContentResolver().query(ContactsContract.CommonDataKinds.Phone.CONTENT_URI,new String[]{ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME},null,null,null);if(pick!=null)while(pick.moveToNext()){String nm=pick.getString(0);if(nm!=null)names.put(nm,true);}}catch(Exception ignored){}finally{if(pick!=null)pick.close();}
+    if(!names.isEmpty()){String[] choices=names.keySet().toArray(new String[0]);new AlertDialog.Builder(this).setTitle("اختار جهة الاتصال المقصودة").setItems(choices,(d,i)->{prefs.edit().putString(key,choices[i]).apply();openMessageForContact(choices[i],body,whatsapp);}).setNegativeButton("إلغاء",null).show();addMessage("assistant","اختار الشخص المقصود مرة واحدة، وهحفظ اللقب للرسائل القادمة.");return;}
+   }
+   addMessage("assistant","مش لاقي اسم مطابق تماماً لـ «"+contact+"». عشان مايبعتش لشخص غلط، اختار الاسم المسجل في جهات الاتصال.");return;
+  }
   if(numbers.size()>1){String[] choices=numbers.toArray(new String[0]);new AlertDialog.Builder(this).setTitle("أكتر من رقم لـ "+contact).setItems(choices,(d,which)->launchPreparedMessage(contact,choices[which],body,whatsapp)).setNegativeButton("إلغاء",null).show();return;}
   launchPreparedMessage(contact,numbers.get(0),body,whatsapp);
  }
