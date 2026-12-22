@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+ <string name="app_name">VAYRIS</string>
+ <string name="vayris_accessibility_description">يسمح لفايرس بتنفيذ أوامرك المباشرة على الشاشة الحالية، مثل الضغط على عنصر ظاهر أو الكتابة في الحقل المحدد أو التنقل. لا يرسل الرسائل أو ينفذ المدفوعات أو يحذف البيانات تلقائياً.</string>
+</resources>
