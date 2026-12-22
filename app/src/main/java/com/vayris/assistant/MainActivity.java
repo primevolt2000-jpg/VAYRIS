@@ -111,6 +111,8 @@ public class MainActivity extends Activity {
   if(q.contains("افتح الكاميرا")||q.contains("شغل الكاميرا")){try{startActivity(new Intent("android.media.action.IMAGE_CAPTURE"));addMessage("assistant","فتحت الكاميرا.");}catch(Exception e){addMessage("assistant","تعذر فتح الكاميرا.");}return;}
   if(q.contains("افتح الرسائل")||q.contains("افتح المسجات")){try{startActivity(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_MESSAGING));addMessage("assistant","فتحت الرسائل.");}catch(Exception e){addMessage("assistant","تعذر فتح تطبيق الرسائل.");}return;}
   if(q.contains("افتح الهاتف")||q.contains("افتح الاتصال")){try{startActivity(new Intent(Intent.ACTION_DIAL));addMessage("assistant","فتحت تطبيق الهاتف.");}catch(Exception e){addMessage("assistant","تعذر فتح تطبيق الهاتف.");}return;}
+  if(q.contains("شغل اعلان المكالمات")||q.contains("فعل اعلان المكالمات")||q.contains("enable caller announcements")){prefs.edit().putBoolean("announce_calls",true).apply();addMessage("assistant","تم تشغيل إعلان المكالمات. تأكد من منح صلاحيات الهاتف وجهات الاتصال.");return;}
+  if(q.contains("اقفل اعلان المكالمات")||q.contains("وقف اعلان المكالمات")||q.contains("disable caller announcements")){prefs.edit().putBoolean("announce_calls",false).apply();addMessage("assistant","تم إيقاف إعلان المكالمات.");return;}
   if(q.contains("الوقت")||q.contains("الساعه")||q.contains("التاريخ")||q.contains("النهارده")||q.contains("date")||q.contains("time")||q.contains("السلام عليكم")||q.equals("مرحبا")||q.equals("ازيك")||q.contains("شكرا")||q.contains("thanks")){addMessage("assistant",offlineReply(s));return;}
   if(activeMode.equals("INTERNET")){openWebSearch(s);return;}
   addMessage("assistant","الأمر وصل. أنا أنفذ الأوامر المحلية بدون AI. اكتب «مساعدة» لعرض الأوامر المتاحة.");}
@@ -127,7 +129,7 @@ void openWebSearch(String query){
   if(q.matches(".*(السلام عليكم|ازيك|اهلا|مرحبا|hello|hi).*"))return "وعليكم السلام. VAYRIS جاهز. قل الأمر أو اكتب «مساعدة».";
   if(q.contains("الوقت")||q.contains("الساعه")||q.contains("time"))return "الوقت الآن: "+new java.text.SimpleDateFormat("HH:mm",Locale.getDefault()).format(new Date());
   if(q.contains("التاريخ")||q.contains("النهارده")||q.contains("date"))return "تاريخ اليوم: "+new java.text.SimpleDateFormat("EEEE، dd MMMM yyyy",new Locale("ar")).format(new Date());
-  if(q.contains("الأوضاع")||q.contains("الاوضاع")||q.contains("help")||q.contains("مساعدة"))return "الأوامر: فايرس وضع توني / إنترنت / أوفلاين / دراسة / مطور / تركيز؛ افتح واتساب؛ افتح يوتيوب؛ افتح الخرائط؛ افتح المتصفح؛ افتح الكاميرا؛ افتح الرسائل؛ افتح الهاتف؛ الوقت؛ التاريخ؛ ابحث عن ... . لا تحتاج الأوامر إلى AI أو توكين.";
+  if(q.contains("الأوضاع")||q.contains("الاوضاع")||q.contains("help")||q.contains("مساعدة"))return "الأوامر: فايرس وضع توني / إنترنت / أوفلاين / دراسة / مطور / تركيز؛ افتح واتساب؛ افتح يوتيوب؛ افتح الخرائط؛ افتح المتصفح؛ افتح الكاميرا؛ افتح الرسائل؛ افتح الهاتف؛ شغل إعلان المكالمات؛ اقفل إعلان المكالمات؛ الوقت؛ التاريخ؛ ابحث عن ... . لا تحتاج الأوامر إلى AI أو توكين.";
   if(q.matches(".*(شكرا|متشكر|thanks).*"))return "العفو. أنا جاهز للأوامر المحلية.";
   return "أنا شغال من غير توكين. الأمر ده مش ضمن الأوامر المحلية المتاحة حاليًا. اكتب «مساعدة» لعرض اللي أقدر أنفذه.";
  }
