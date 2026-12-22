@@ -55,6 +55,7 @@ public class MainActivity extends Activity {
   TextView modeDot=label("●",12,cyan);modeDot.setPadding(2,0,8,0);modePanel.addView(modeDot);
   modeStatus=label("ACTIVE MODE  •  "+activeMode,10,Color.rgb(178,218,235));modeStatus.setPadding(0,2,0,2);modePanel.addView(modeStatus);
   TextView modeHint=label("Say: VAYRIS, mode...",9,Color.rgb(103,143,165));modeHint.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);modePanel.addView(modeHint,new LinearLayout.LayoutParams(0,-2,1));
+  HorizontalScrollView modeScroll=new HorizontalScrollView(this);modeScroll.setHorizontalScrollBarEnabled(false);modeBar=new LinearLayout(this);modeBar.setOrientation(LinearLayout.HORIZONTAL);modeScroll.addView(modeBar);LinearLayout.LayoutParams modeLp=new LinearLayout.LayoutParams(-1,-2);modeLp.setMargins(0,5,0,3);root.addView(modeScroll,modeLp);renderModes();
 
   TextView chatLabel=label("CONVERSATION",10,Color.rgb(100,155,181));chatLabel.setTypeface(null,Typeface.BOLD);chatLabel.setPadding(4,12,0,4);root.addView(chatLabel);
   scroll=new ScrollView(this);scroll.setFillViewport(false);scroll.setVerticalScrollBarEnabled(false);messages=new LinearLayout(this);messages.setOrientation(1);messages.setPadding(2,2,2,10);scroll.addView(messages);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
