@@ -278,37 +278,50 @@ public class MainActivity extends Activity {
 
 boolean handleMusicCommand(String raw,String q){
  String n=normalizeArabic(raw);
- boolean play=n.matches(".*(?:\\bplay\\b|شغل|شغلي|شغللي|اسمع|سمعني|شغللي|شغللي|عايز اسمع|عاوز اسمع|ممكن اسمع|ممكن تشغل|شغل لنا|شغلنا).*");
- if(!play)return false;
- String song=n;
- String[] starts={"ممكن تشغللي ","ممكن تشغل ","ممكن اسمع ","عايز اسمع ","عاوز اسمع ","عايز اشغل ","عاوز اشغل ","ممكن تشغللي اغنيه ","ممكن تشغل اغنيه ","عايز اشغللي ","عاوز اشغللي ","عاوزه اسمع ","نفسي اسمع ","شغللي ","شغلي ","شغل ","اسمعني ","اسمع ","سمعني ","play ","شغل لنا ","شغلنا "};
- for(String prefix:starts)if(song.startsWith(prefix)){song=song.substring(prefix.length()).trim();break;}
- song=song.replaceFirst("^(?:اغنيه|الاغنيه|موسيقى|الموسيقى|تراك|song|track)\\s*","")
-  .replaceFirst("\\s+(?:على|من)\\s+(?:سبوتيفاي|spotify|المشغل|مشغل الموسيقى|الموبايل)$","")
-  .replaceFirst("^(?:بتاع|بتاعة|بتاعت)\\s+","").trim();
- if(song.isEmpty()){
-  if(n.contains("اغنيه")||n.contains("موسيقى")||n.contains("تراك")||n.contains("اسمع")||n.contains("شغل")){addMessage("assistant","اسم الأغنية أو المطرب إيه؟");return true;}
-  return false;
+ String song=n.replaceFirst("^(?:(?:لو سمحت|من فضلك|ممكن|عايز|عاوز|عاوزه|عايزك|عاوزك|نفسي|ياريت|يا ريت)\\s+)*(?:شغل(?:لي|لنا)?|شغلي|تشغل(?:لي)?|اسمع(?:لي)?|سمعني|هات(?:لي)?|play)\\s+","")
+  .replaceFirst("^(?:اغنيه|الاغنيه|موسيقى|الموسيقى|تراك|song|track)\\s*","")
+  .replaceFirst("\\s+(?:على|في|من)\\s+(?:سبوتيفاي|spotify|المشغل|مشغل الموسيقى|الموبايل|التليفون)$","")
+  .replaceFirst("\\s+(?:لو سمحت|من فضلك)$","").trim();
+ boolean musicIntent=n.matches(".*(?:شغل|شغلي|شغللي|تشغل|اسمع|سمعني|هاتلي|هات|play).*")||
+  n.contains("اغنيه")||n.contains("موسيقى")||n.contains("تراك");
+ if(!musicIntent)return false;
+ if(song.isEmpty()||song.equals(n)){
+  addMessage("assistant","عايز تشغّل إيه؟ قول اسم الأغنية أو المطرب.");
+  return true;
  }
  if(song.matches("(?:واتساب|واتس|يوتيوب|انستجرام|فيسبوك|تيليجرام|تيك توك|سبوتيفاي|spotify|كروم|جوجل كروم|خرائط|جوجل مابس|جيميل)"))return false;
  String display=song;
- try{
-  Intent playIntent=new Intent(MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH);
-  playIntent.setPackage("com.spotify.music");
-  playIntent.putExtra(android.app.SearchManager.QUERY,display);
-  playIntent.putExtra(MediaStore.EXTRA_MEDIA_FOCUS,"vnd.android.cursor.item/audio");
-  playIntent.putExtra(MediaStore.EXTRA_MEDIA_TITLE,display);
-  if(playIntent.resolveActivity(getPackageManager())!=null){startActivity(playIntent);addMessage("assistant","طلبت من Spotify تشغيل «"+display+"». لو ما بدأش تلقائيًا، هتلاقي البحث مفتوح داخل Spotify.");return true;}
- }catch(Exception ignored){}
- try{
-  Intent spotify=new Intent(Intent.ACTION_VIEW,Uri.parse("spotify:search:"+Uri.encode(display)));
-  spotify.setPackage("com.spotify.music");
-  if(spotify.resolveActivity(getPackageManager())!=null){startActivity(spotify);addMessage("assistant","فتحت Spotify على «"+display+"» من غير خطوة تأكيد. لو Spotify محتاج اختيار نتيجة، اختارها مرة واحدة.");return true;}
- }catch(Exception ignored){}
- if(Build.VERSION.SDK_INT>=23&&checkSelfPermission(Manifest.permission.READ_EXTERNAL_STORAGE)!=PackageManager.PERMISSION_GRANTED){
-  pendingMusicQuery=display;addMessage("assistant","Spotify مش متاح. هطلب إذن مكتبة الصوت مرة واحدة عشان أشغّل الملف المحلي المطابق.");requestPermissions(new String[]{Manifest.permission.READ_EXTERNAL_STORAGE},95);return true;
+ boolean spotifyInstalled=getPackageManager().getLaunchIntentForPackage("com.spotify.music")!=null;
+ if(spotifyInstalled){
+  try{
+   Intent play=new Intent(MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH);
+   play.setPackage("com.spotify.music");
+   play.putExtra(android.app.SearchManager.QUERY,display);
+   play.putExtra(Intent.EXTRA_TITLE,display);
+   play.putExtra(MediaStore.EXTRA_MEDIA_FOCUS,"vnd.android.cursor.item/audio");
+   play.putExtra(MediaStore.EXTRA_MEDIA_TITLE,display);
+   play.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+   startActivity(play);
+   addMessage("assistant","بعت طلب تشغيل «"+display+"» إلى Spotify. لو التطبيق بيدعم التشغيل المباشر للطلب هيبدأ فورًا؛ وإلا هيفتح البحث لتختار النتيجة.");
+   return true;
+  }catch(Exception ignored){}
+  try{
+   Intent spotify=new Intent(Intent.ACTION_VIEW,Uri.parse("spotify:search:"+Uri.encode(display)));
+   spotify.setPackage("com.spotify.music");
+   spotify.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+   startActivity(spotify);
+   addMessage("assistant","فتحت Spotify على نتائج «"+display+"». اختار النسخة المطلوبة لو فيه أكتر من نتيجة.");
+   return true;
+  }catch(Exception ignored){}
  }
- searchLocalMusic(display);return true;
+ if(Build.VERSION.SDK_INT>=23&&checkSelfPermission(Manifest.permission.READ_EXTERNAL_STORAGE)!=PackageManager.PERMISSION_GRANTED){
+  pendingMusicQuery=display;
+  addMessage("assistant","Spotify مش متاح. محتاج إذن مكتبة الصوت عشان أدور على الأغنية في جهازك.");
+  requestPermissions(new String[]{Manifest.permission.READ_EXTERNAL_STORAGE},95);
+  return true;
+ }
+ searchLocalMusic(display);
+ return true;
 }
 void searchLocalMusic(String song){
  ArrayList<String[]> tracks=new ArrayList<>();android.database.Cursor cur=null;
@@ -331,7 +344,7 @@ void searchLocalMusic(String song){
  final ArrayList<String[]> ranked=new ArrayList<>(tracks);
  Collections.sort(ranked,(x,y)->Integer.compare(musicMatchScore(y,song),musicMatchScore(x,song)));
  String wanted=normalizeArabic(song);
- if(ranked.size()==1||musicMatchScore(ranked.get(0),song)>=Math.max(2,musicMatchScore(ranked.get(1),song)+2)){
+ if(ranked.size()==1||musicMatchScore(ranked.get(0),song)>=Math.max(3,musicMatchScore(ranked.get(1),song)+2)){
   playLocalTrack(ranked.get(0));return;
  }
  String[] labels=new String[ranked.size()];for(int i=0;i<ranked.size();i++)labels[i]=ranked.get(i)[1]+" — "+(ranked.get(i)[2].isEmpty()?"فنان غير معروف":ranked.get(i)[2]);
