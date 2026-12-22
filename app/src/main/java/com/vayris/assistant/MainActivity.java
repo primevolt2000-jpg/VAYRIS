@@ -63,23 +63,31 @@ public class MainActivity extends Activity {
  }
  void buildHomePage(){
   ScrollView sc=new ScrollView(this);sc.setFillViewport(true);sc.setVerticalScrollBarEnabled(false);
-  LinearLayout body=new LinearLayout(this);body.setOrientation(1);body.setGravity(Gravity.CENTER_HORIZONTAL);body.setPadding((int)dp(20),(int)dp(18),(int)dp(20),(int)dp(24));sc.addView(body);pageHost.addView(sc);
-  View orb=new NetworkMark(112);LinearLayout.LayoutParams op=new LinearLayout.LayoutParams((int)dp(148),(int)dp(148));op.topMargin=(int)dp(10);op.bottomMargin=(int)dp(12);body.addView(orb,op);
-  TextView title=label("VAYRIS",27,Color.WHITE);title.setGravity(Gravity.CENTER);title.setTypeface(Typeface.create("sans-serif-black",Typeface.BOLD));title.setPadding(0,0,0,(int)dp(4));body.addView(title);
-  TextView sub=label("مساعدك الشخصي",14,Color.rgb(145,169,196));sub.setGravity(Gravity.CENTER);sub.setPadding(0,0,0,(int)dp(22));body.addView(sub);
-  addHomeCard(body,"✦","ابدأ محادثة","اكتب أو اتكلم بشكل طبيعي مع فايرس",()->switchTab("chat"));
-  addHomeCard(body,"▦","التطبيقات","اطلب فتح التطبيق اللي محتاجه",()->{switchTab("chat");if(input!=null){input.setText("افتح واتساب");input.setSelection(input.length());}});
-  addHomeCard(body,"◷","التذكيرات","سجّل تذكير جديد على الموبايل",()->reminderDialog());
-  addHomeCard(body,"⚙","تخصيص فايرس","الصوت والمظهر والخصوصية والإعدادات",()->switchTab("settings"));
-  TextView note=label("قول طلبك بطريقتك. لو الأمر فيه أكتر من احتمال، فايرس هيسألك قبل ما ينفّذه.",11,Color.rgb(111,137,165));note.setGravity(Gravity.CENTER);note.setPadding((int)dp(8),(int)dp(15),(int)dp(8),0);body.addView(note);
+  LinearLayout body=new LinearLayout(this);body.setOrientation(1);body.setGravity(Gravity.CENTER_HORIZONTAL);body.setPadding((int)dp(20),(int)dp(18),(int)dp(20),(int)dp(26));sc.addView(body);pageHost.addView(sc);
+  View orb=new NetworkMark(120);LinearLayout.LayoutParams op=new LinearLayout.LayoutParams((int)dp(158),(int)dp(158));op.topMargin=(int)dp(7);op.bottomMargin=(int)dp(9);body.addView(orb,op);
+  TextView title=label("VAYRIS",29,Color.WHITE);title.setGravity(Gravity.CENTER);title.setTypeface(Typeface.create("sans-serif-black",Typeface.BOLD));title.setLetterSpacing(.12f);title.setPadding(0,0,0,(int)dp(3));body.addView(title);
+  TextView sub=label("PERSONAL ASSISTANT  /  LOCAL CORE",9,Color.rgb(111,190,224));sub.setGravity(Gravity.CENTER);sub.setTypeface(Typeface.create("sans-serif-medium",Typeface.BOLD));sub.setLetterSpacing(.12f);sub.setPadding(0,0,0,(int)dp(15));body.addView(sub);
+  LinearLayout statusStrip=new LinearLayout(this);statusStrip.setGravity(Gravity.CENTER);statusStrip.setPadding((int)dp(10),(int)dp(7),(int)dp(10),(int)dp(7));statusStrip.setBackground(round(Color.argb(135,7,24,43),18));LinearLayout.LayoutParams stp=new LinearLayout.LayoutParams(-1,-2);stp.bottomMargin=(int)dp(16);body.addView(statusStrip,stp);
+  TextView local=label("●  LOCAL COMMANDS",9,Color.rgb(111,226,190));local.setPadding((int)dp(7),0,(int)dp(9),0);statusStrip.addView(local);
+  View separator=new View(this);separator.setBackgroundColor(Color.argb(70,130,180,215));statusStrip.addView(separator,new LinearLayout.LayoutParams((int)dp(1),(int)dp(16)));
+  TextView free=label("NO API KEY",9,Color.rgb(117,185,236));free.setPadding((int)dp(9),0,(int)dp(7),0);statusStrip.addView(free);
+  addHomeCard(body,"✦","ابدأ محادثة","اكتب أو اتكلم بطريقتك الطبيعية",()->switchTab("chat"));
+  addHomeCard(body,"♫","شغّل الموسيقى","اطلب أغنية أو اسم فنان من Spotify أو جهازك",()->{switchTab("chat");if(input!=null){input.setText("شغل أغنية ");input.setSelection(input.length());}});
+  addHomeCard(body,"▦","التطبيقات","افتح تطبيقًا أو نفّذ إجراءً على الشاشة",()->{switchTab("chat");if(input!=null){input.setText("افتح واتساب");input.setSelection(input.length());}});
+  addHomeCard(body,"◷","التذكيرات","أنشئ تذكيرًا محليًا على الموبايل",()->reminderDialog());
+  addHomeCard(body,"⚙","تخصيص فايرس","الصوت والشخصية والمظهر والخصوصية",()->switchTab("settings"));
+  TextView note=label("فايرس ينفّذ الأوامر المحلية مباشرة، ويطلب تأكيدك قبل الإجراءات الحساسة.",10,Color.rgb(111,137,165));note.setGravity(Gravity.CENTER);note.setPadding((int)dp(8),(int)dp(12),(int)dp(8),0);body.addView(note);
  }
  void addHomeCard(LinearLayout parent,String icon,String title,String desc,Runnable action){
-  LinearLayout card=new LinearLayout(this);card.setGravity(Gravity.CENTER_VERTICAL);card.setPadding((int)dp(15),(int)dp(10),(int)dp(15),(int)dp(10));card.setBackground(round(Color.argb(220,13,27,48),18));LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,(int)dp(76));cp.bottomMargin=(int)dp(10);parent.addView(card,cp);
+  LinearLayout card=new LinearLayout(this);card.setGravity(Gravity.CENTER_VERTICAL);card.setPadding((int)dp(15),(int)dp(10),(int)dp(15),(int)dp(10));
+  android.graphics.drawable.GradientDrawable surface=round(Color.argb(218,9,23,42),18);surface.setStroke((int)dp(1),Color.argb(48,cyan));card.setBackground(surface);
+  LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,(int)dp(76));cp.bottomMargin=(int)dp(10);parent.addView(card,cp);
   TextView mark=label(icon,25,cyan);mark.setGravity(Gravity.CENTER);mark.setPadding(0,0,0,0);card.addView(mark,new LinearLayout.LayoutParams((int)dp(44),-1));
   LinearLayout words=new LinearLayout(this);words.setOrientation(1);words.setPadding((int)dp(12),0,0,0);card.addView(words,new LinearLayout.LayoutParams(0,-2,1));
   TextView h=label(title,14,Color.WHITE);h.setTypeface(Typeface.DEFAULT_BOLD);h.setPadding(0,0,0,2);words.addView(h);
-  TextView d=label(desc,11,Color.rgb(139,160,185));d.setPadding(0,0,0,0);words.addView(d);
-  TextView arrow=label("›",24,Color.rgb(87,155,201));arrow.setGravity(Gravity.CENTER);card.addView(arrow,new LinearLayout.LayoutParams((int)dp(24),-1));card.setOnClickListener(v->action.run());
+  TextView d=label(desc,10,Color.rgb(139,160,185));d.setPadding(0,0,0,0);words.addView(d);
+  TextView arrow=label("›",24,Color.rgb(87,155,201));arrow.setGravity(Gravity.CENTER);card.addView(arrow,new LinearLayout.LayoutParams((int)dp(24),-1));
+  card.setClickable(true);card.setFocusable(true);card.setOnClickListener(v->action.run());
  }
  void buildChatPage(){
   LinearLayout page=new LinearLayout(this);page.setOrientation(1);pageHost.addView(page,new FrameLayout.LayoutParams(-1,-1));
