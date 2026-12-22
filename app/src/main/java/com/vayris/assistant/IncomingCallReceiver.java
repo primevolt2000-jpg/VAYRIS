@@ -28,7 +28,7 @@ public class IncomingCallReceiver extends BroadcastReceiver {
         final TextToSpeech[] holder = new TextToSpeech[1];
         holder[0] = new TextToSpeech(context.getApplicationContext(), result -> {
             if (result == TextToSpeech.SUCCESS) {
-                holder[0].setLanguage(new Locale("ar"));
+                holder[0].setLanguage(new Locale("ar","EG"));
                 holder[0].speak(message, TextToSpeech.QUEUE_FLUSH, null, "vayris_incoming_call");
                 new Handler(Looper.getMainLooper()).postDelayed(() -> { if (holder[0] != null) holder[0].shutdown(); pending.finish(); }, 6500);
             } else pending.finish();
