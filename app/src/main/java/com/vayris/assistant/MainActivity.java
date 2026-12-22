@@ -29,7 +29,7 @@ public class MainActivity extends Activity {
   TextView mark=label("V",27,Color.WHITE);mark.setTypeface(null,Typeface.BOLD);mark.setGravity(Gravity.CENTER);mark.setBackground(round(Color.rgb(0,116,158),18));header.addView(mark,new LinearLayout.LayoutParams(52,52));
   LinearLayout names=new LinearLayout(this);names.setOrientation(1);names.setPadding(12,0,0,0);header.addView(names,new LinearLayout.LayoutParams(0,-2,1));
   TextView head=label("VAYRIS",23,Color.WHITE);head.setTypeface(null,Typeface.BOLD);head.setPadding(0,0,0,1);names.addView(head);
-  names.addView(label("PERSONAL INTELLIGENCE",9,Color.rgb(132,169,190)));
+  names.addView(label("PERSONAL ASSISTANT SYSTEM",9,Color.rgb(132,169,190)));
   status=label("INITIALIZING SYSTEM...",10,cyan);status.setPadding(0,5,0,0);names.addView(status);
   Button settings=button("⋯");settings.setTextSize(19);header.addView(settings,new LinearLayout.LayoutParams(44,46));settings.setOnClickListener(v->showSystemInfo());
 
