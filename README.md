@@ -3,9 +3,9 @@
 Lightweight Android personal assistant focused on on-device commands, reminders, voice shortcuts, and optional caller announcements.
 
 ## Current preview
-- Version: 1.5.0 candidate (music parser regression tests included)
+- Version: 1.6.0 release candidate
 - Minimum Android: 6.0 (API 23)
-- Target SDK: 28
+- Target SDK: 35
 
 ## Cost and offline behavior
 - Core local commands, settings, reminders, and app-launch shortcuts do not require an AI subscription, API key, or per-request payment.
@@ -18,12 +18,12 @@ Lightweight Android personal assistant focused on on-device commands, reminders,
 - Start and stop voice listening from the chat screen.
 - Select an installed TTS voice and adjust speech rate and pitch.
 - The assistant can greet on startup; this can be disabled in Voice settings.
-- Voice listening runs as a foreground service with a persistent Android notification.
+- Voice listening runs as a foreground service with a persistent Android notification; Android 13+ notification permission is requested when the user enables listening.
 - If the Android speech provider is unavailable, the service stops cleanly rather than retrying forever.
 
 ## Local commands and integrations
 - Launch supported installed apps using conversational Arabic or English phrases and common app aliases.
-- Music requests are parsed from Arabic or English phrasing. VAYRIS sends a play-from-search request to Spotify when installed, then falls back to local audio search when Spotify is unavailable. Direct track playback depends on the receiving music app's intent support; some apps may show search results instead.
+- Music requests are parsed from Arabic or English phrasing; Android 13+ uses READ_MEDIA_AUDIO and earlier Android versions use READ_EXTERNAL_STORAGE. VAYRIS sends a play-from-search request to Spotify when installed, then falls back to local audio search when Spotify is unavailable. Direct track playback depends on the receiving music app's intent support; some apps may show search results instead.
 - WhatsApp/SMS messages show a recipient-and-content confirmation inside VAYRIS, then open the supported composer. The user still completes the send action in the messaging app; silent WhatsApp sending is not implemented.
 - Calls require an explicit confirmation, then use Android's call permission and direct call intent.
 - Use Android Accessibility only after the user explicitly enables the service in system settings.
