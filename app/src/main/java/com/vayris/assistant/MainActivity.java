@@ -277,25 +277,80 @@ public class MainActivity extends Activity {
  }
 
 boolean handleMusicCommand(String raw,String q){
- boolean music=q.contains("اغنيه")||q.contains("موسيقى")||q.contains("تراك")||q.contains("song")||q.contains("track");
- boolean play=q.contains("شغل")||q.contains("شغلي")||q.contains("اسمع")||q.contains("سمعني")||q.contains("play");
- if(!music||!play)return false;
- String song=q.replaceFirst("^(?:شغللي|شغل|شغلي|اسمعني|اسمع|سمعني|play)\\s*","").replaceFirst("^(?:اغنيه|موسيقى|تراك|song|track)\\s*","").replaceFirst("\\s+(?:على|من)\\s+(?:سبوتيفاي|spotify|المشغل|مشغل الموسيقى)$","").trim();
- if(song.isEmpty()){addMessage("assistant","اسم الأغنية إيه؟");return true;}
- try{Intent spotify=new Intent(Intent.ACTION_VIEW,Uri.parse("spotify:search:"+Uri.encode(song)));spotify.setPackage("com.spotify.music");startActivity(spotify);addMessage("assistant","فتحت بحث Spotify عن «"+song+"». اختار النتيجة واضغط تشغيل.");return true;}catch(Exception ignored){}
- if(Build.VERSION.SDK_INT>=23&&checkSelfPermission(Manifest.permission.READ_EXTERNAL_STORAGE)!=PackageManager.PERMISSION_GRANTED){pendingMusicQuery=song;addMessage("assistant","Spotify مش متاح عندي. محتاج إذن ملفات الصوت عشان أدور على الأغنية في مشغل الموبايل.");requestPermissions(new String[]{Manifest.permission.READ_EXTERNAL_STORAGE},95);return true;}
- searchLocalMusic(song);return true;
+ String n=normalizeArabic(raw);
+ boolean play=n.matches(".*(?:\\\\bplay\\\\b|شغل|شغلي|شغللي|اسمع|سمعني|شغللي|شغللي|عايز اسمع|عاوز اسمع|ممكن اسمع|ممكن تشغل|شغل لنا|شغلنا).*");
+ if(!play)return false;
+ String song=n;
+ String[] starts={"ممكن تشغللي ","ممكن تشغل ","ممكن اسمع ","عايز اسمع ","عاوز اسمع ","عاوزه اسمع ","نفسي اسمع ","شغللي ","شغلي ","شغل ","اسمعني ","اسمع ","سمعني ","play ","شغل لنا ","شغلنا "};
+ for(String prefix:starts)if(song.startsWith(prefix)){song=song.substring(prefix.length()).trim();break;}
+ song=song.replaceFirst("^(?:اغنيه|الاغنيه|موسيقى|الموسيقى|تراك|song|track)\\\\s*","")
+  .replaceFirst("\\\\s+(?:على|من)\\\\s+(?:سبوتيفاي|spotify|المشغل|مشغل الموسيقى|الموبايل)$","")
+  .replaceFirst("^(?:بتاع|بتاعة|بتاعت)\\\\s+","").trim();
+ if(song.isEmpty()){
+  if(n.contains("اغنيه")||n.contains("موسيقى")||n.contains("تراك")||n.contains("اسمع")||n.contains("شغل")){addMessage("assistant","اسم الأغنية أو المطرب إيه؟");return true;}
+  return false;
+ }
+ if(song.matches("(?:واتساب|واتس|يوتيوب|انستجرام|فيسبوك|تيليجرام|تيك توك|سبوتيفاي|كروم|جوجل كروم|خرائط|جوجل مابس|جيميل)"))return false;
+ String display=song;
+ try{
+  Intent playIntent=new Intent(MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH);
+  playIntent.setPackage("com.spotify.music");
+  playIntent.putExtra(android.app.SearchManager.QUERY,display);
+  playIntent.putExtra(MediaStore.EXTRA_MEDIA_FOCUS,MediaStore.Audio.Media.ENTRY_CONTENT_TYPE);
+  playIntent.putExtra(MediaStore.EXTRA_MEDIA_TITLE,display);
+  if(playIntent.resolveActivity(getPackageManager())!=null){startActivity(playIntent);addMessage("assistant","طلبت من Spotify تشغيل «"+display+"». لو ما بدأش تلقائيًا، هتلاقي البحث مفتوح داخل Spotify.");return true;}
+ }catch(Exception ignored){}
+ try{
+  Intent spotify=new Intent(Intent.ACTION_VIEW,Uri.parse("spotify:search:"+Uri.encode(display)));
+  spotify.setPackage("com.spotify.music");
+  if(spotify.resolveActivity(getPackageManager())!=null){startActivity(spotify);addMessage("assistant","فتحت Spotify على «"+display+"» من غير خطوة تأكيد. لو Spotify محتاج اختيار نتيجة، اختارها مرة واحدة.");return true;}
+ }catch(Exception ignored){}
+ if(Build.VERSION.SDK_INT>=23&&checkSelfPermission(Manifest.permission.READ_EXTERNAL_STORAGE)!=PackageManager.PERMISSION_GRANTED){
+  pendingMusicQuery=display;addMessage("assistant","Spotify مش متاح. هطلب إذن مكتبة الصوت مرة واحدة عشان أشغّل الملف المحلي المطابق.");requestPermissions(new String[]{Manifest.permission.READ_EXTERNAL_STORAGE},95);return true;
+ }
+ searchLocalMusic(display);return true;
 }
 void searchLocalMusic(String song){
  ArrayList<String[]> tracks=new ArrayList<>();android.database.Cursor cur=null;
  try{
-  String selection=MediaStore.Audio.Media.IS_MUSIC+"!=0 AND ("+MediaStore.Audio.Media.TITLE+" LIKE ? OR "+MediaStore.Audio.Media.ARTIST+" LIKE ?)";
-  cur=getContentResolver().query(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,new String[]{MediaStore.Audio.Media._ID,MediaStore.Audio.Media.TITLE,MediaStore.Audio.Media.ARTIST},selection,new String[]{"%"+song+"%","%"+song+"%"},MediaStore.Audio.Media.TITLE+" ASC");
-  if(cur!=null)while(cur.moveToNext()){tracks.add(new String[]{cur.getString(0),cur.getString(1),cur.getString(2)});if(tracks.size()>=15)break;}
+  String normalized=normalizeArabic(song);String[] words=normalized.split(" ");
+  StringBuilder selection=new StringBuilder(MediaStore.Audio.Media.IS_MUSIC+"!=0 AND (");
+  ArrayList<String> args=new ArrayList<>();
+  for(int i=0;i<words.length;i++){if(words[i].length()<2)continue;if(args.size()>0)selection.append(" OR ");selection.append(MediaStore.Audio.Media.TITLE+" LIKE ? OR "+MediaStore.Audio.Media.ARTIST+" LIKE ?");args.add("%"+words[i]+"%");args.add("%"+words[i]+"%");}
+  if(args.isEmpty()){selection.append(MediaStore.Audio.Media.TITLE+" LIKE ?");args.add("%"+normalized+"%");}
+  selection.append(")");
+  cur=getContentResolver().query(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,new String[]{MediaStore.Audio.Media._ID,MediaStore.Audio.Media.TITLE,MediaStore.Audio.Media.ARTIST},selection.toString(),args.toArray(new String[0]),MediaStore.Audio.Media.TITLE+" ASC");
+  if(cur!=null)while(cur.moveToNext()){
+   String id=cur.getString(0),title=cur.getString(1),artist=cur.getString(2);
+   boolean duplicate=false;for(String[] old:tracks)if(old[0].equals(id)){duplicate=true;break;}
+   if(!duplicate)tracks.add(new String[]{id,title,artist==null?"":artist});
+   if(tracks.size()>=30)break;
+  }
  }catch(Exception ignored){}finally{if(cur!=null)cur.close();}
- if(tracks.isEmpty()){addMessage("assistant","ملقتش «"+song+"» في Spotify أو ملفات الموسيقى المتاحة على الجهاز.");return;}
- String[] labels=new String[tracks.size()];for(int i=0;i<tracks.size();i++)labels[i]=tracks.get(i)[1]+" — "+(tracks.get(i)[2]==null?"فنان غير معروف":tracks.get(i)[2]);
- new AlertDialog.Builder(this).setTitle("اختار الأغنية").setItems(labels,(dialog,which)->{String id=tracks.get(which)[0];Uri uri=ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,Long.parseLong(id));try{Intent play=new Intent(Intent.ACTION_VIEW);play.setDataAndType(uri,"audio/*");play.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);startActivity(Intent.createChooser(play,"تشغيل باستخدام"));addMessage("assistant","فتحت الأغنية في مشغل الصوت المتاح.");}catch(Exception e){addMessage("assistant","مفيش مشغل صوت متاح لتشغيل الملف.");}}).setNegativeButton("إلغاء",null).show();
+ if(tracks.isEmpty()){addMessage("assistant","ملقتش «"+song+"» في Spotify أو مكتبة الأغاني المحلية. جرّب اسم الأغنية أو اسم المطرب.");return;}
+ final ArrayList<String[]> ranked=new ArrayList<>(tracks);
+ Collections.sort(ranked,(x,y)->Integer.compare(musicMatchScore(y,song),musicMatchScore(x,song)));
+ String wanted=normalizeArabic(song);
+ if(ranked.size()==1||musicMatchScore(ranked.get(0),song)>=Math.max(2,musicMatchScore(ranked.get(1),song)+2)){
+  playLocalTrack(ranked.get(0));return;
+ }
+ String[] labels=new String[ranked.size()];for(int i=0;i<ranked.size();i++)labels[i]=ranked.get(i)[1]+" — "+(ranked.get(i)[2].isEmpty()?"فنان غير معروف":ranked.get(i)[2]);
+ new AlertDialog.Builder(this).setTitle("أنهي نتيجة تقصد؟").setItems(labels,(dialog,which)->playLocalTrack(ranked.get(which))).setNegativeButton("إلغاء",null).show();
+}
+int musicMatchScore(String[] track,String query){
+ String q=normalizeArabic(query),title=normalizeArabic(track[1]),artist=normalizeArabic(track[2]);
+ if(title.equals(q))return 100;
+ if(title.contains(q))return 90;
+ int score=0;for(String token:q.split(" ")){if(token.length()<2)continue;if(title.contains(token))score+=3;else if(artist.contains(token))score+=1;}
+ return score;
+}
+void playLocalTrack(String[] track){
+ try{
+  Uri uri=ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,Long.parseLong(track[0]));
+  Intent play=new Intent(Intent.ACTION_VIEW);play.setDataAndType(uri,"audio/*");play.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+  if(play.resolveActivity(getPackageManager())!=null){startActivity(play);addMessage("assistant","بشغّل «"+track[1]+"»"+(track[2].isEmpty()?"":" للفنان "+track[2])+".");}
+  else addMessage("assistant","مفيش مشغل موسيقى افتراضي متاح على الجهاز.");
+ }catch(Exception e){addMessage("assistant","مش قادر أشغّل الملف ده. جرّب مشغل موسيقى مثبت على الجهاز.");}
 }
 boolean handleCallCommand(String raw,String q){
  String target=q.replaceFirst("^(?:عايز|عاوز|عاوزه|نفسي|ممكن|لو سمحت|من فضلك)\\s+","").trim();
