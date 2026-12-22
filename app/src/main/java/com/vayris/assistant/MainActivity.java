@@ -17,7 +17,7 @@ import java.net.*;
 import java.util.*;
 
 public class MainActivity extends Activity {
- LinearLayout root,messages;EditText input;Button voiceControl;ScrollView scroll;TextView status,modeStatus,telemetry,thinkingView;JSONArray history=new JSONArray();TextToSpeech tts;boolean busy=false,speakNextReply=false;Handler uiHandler=new Handler(Looper.getMainLooper());Runnable thinkingAnim;int thinkingFrame=0;
+ LinearLayout root,messages;EditText input;View voiceControl;ScrollView scroll;TextView status,modeStatus,telemetry,thinkingView;JSONArray history=new JSONArray();TextToSpeech tts;boolean busy=false,speakNextReply=false;Handler uiHandler=new Handler(Looper.getMainLooper());Runnable thinkingAnim;int thinkingFrame=0;
  final int REQ=7;int cyan=Color.rgb(0,205,255);SharedPreferences prefs;String activeMode="TONY";
  final String[] modes={"TONY","INTERNET","OFFLINE","STUDY","DEVELOPER","FOCUS"};
  @Override public void onCreate(Bundle b){super.onCreate(b);getWindow().setStatusBarColor(Color.rgb(33,33,33));getWindow().setNavigationBarColor(Color.rgb(33,33,33));prefs=getSharedPreferences("vayris_chat",0);loadHistory();activeMode=prefs.getString("mode","TONY");if(!Arrays.asList(modes).contains(activeMode))activeMode="TONY";build();tts=new TextToSpeech(this,s->{if(s==TextToSpeech.SUCCESS)tts.setLanguage(new Locale("ar","EG"));});handleVoiceIntent(getIntent());requestCallPermissions();}
@@ -68,6 +68,7 @@ public class MainActivity extends Activity {
    else if(kind.equals("search")){c.drawCircle(cx-dp(3),cy-dp(3),dp(7),p);c.drawLine(cx+dp(2),cy+dp(2),cx+dp(10),cy+dp(10),p);}
   }
  }
+ android.graphics.drawable.GradientDrawable round(int color,int radius){android.graphics.drawable.GradientDrawable d=new android.graphics.drawable.GradientDrawable();d.setColor(color);d.setCornerRadius(dp(radius));return d;}
  float dp(float x){return x*getResources().getDisplayMetrics().density;}
  void updateTelemetry(){try{
   ActivityManager.MemoryInfo mi=new ActivityManager.MemoryInfo();((ActivityManager)getSystemService(ACTIVITY_SERVICE)).getMemoryInfo(mi);
@@ -206,8 +207,8 @@ void openWebSearch(String query){
  void saveReminderRecord(int id,long when,String message){try{JSONArray a=new JSONArray(prefs.getString("scheduled_reminders","[]"));JSONObject o=new JSONObject();o.put("id",id);o.put("when",when);o.put("message",message);a.put(o);prefs.edit().putString("scheduled_reminders",a.toString()).apply();}catch(Exception ignored){}}
  void requestCallPermissions(){if(Build.VERSION.SDK_INT>=23&&!prefs.getBoolean("call_permission_prompted",false)&&(checkSelfPermission(Manifest.permission.READ_PHONE_STATE)!=PackageManager.PERMISSION_GRANTED||checkSelfPermission(Manifest.permission.READ_CONTACTS)!=PackageManager.PERMISSION_GRANTED||checkSelfPermission("android.permission.READ_CALL_LOG")!=PackageManager.PERMISSION_GRANTED)){new AlertDialog.Builder(this).setTitle("إعلان المكالمات").setMessage("فايرس محتاج صلاحية الهاتف وجهات الاتصال عشان يقولك مين بيتصل. ممكن أندرويد يطلب كمان صلاحية سجل المكالمات عشان يظهر الرقم. وافق بس لو عايز الميزة دي.").setNegativeButton("مش دلوقتي",(d,w)->prefs.edit().putBoolean("call_permission_prompted",true).apply()).setPositiveButton("سماح",(d,w)->{prefs.edit().putBoolean("call_permission_prompted",true).apply();requestPermissions(new String[]{Manifest.permission.READ_PHONE_STATE,Manifest.permission.READ_CONTACTS,"android.permission.READ_CALL_LOG"},91);}).show();}}
  void requestVoice(){if(checkSelfPermission(Manifest.permission.RECORD_AUDIO)!=PackageManager.PERMISSION_GRANTED)requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO},REQ);else startVoice();}
- void startVoice(){Intent i=new Intent(this,VoiceService.class);i.setAction("START");try{if(Build.VERSION.SDK_INT>=26)startForegroundService(i);else startService(i);prefs.edit().putBoolean("voice_active",true).apply();if(voiceControl!=null)voiceControl.setText("●");Toast.makeText(this,"خدمة الاستماع اشتغلت.",Toast.LENGTH_SHORT).show();}catch(Exception e){prefs.edit().putBoolean("voice_active",false).apply();addMessage("assistant","مش قادر أشغّل الاستماع دلوقتي. افتح صلاحية الميكروفون وجرب تاني.");}}
- void stopVoice(){stopService(new Intent(this,VoiceService.class));prefs.edit().putBoolean("voice_active",false).apply();if(voiceControl!=null)voiceControl.setText("🎙");}
+ void startVoice(){Intent i=new Intent(this,VoiceService.class);i.setAction("START");try{if(Build.VERSION.SDK_INT>=26)startForegroundService(i);else startService(i);prefs.edit().putBoolean("voice_active",true).apply();if(voiceControl!=null)voiceControl.invalidate();Toast.makeText(this,"خدمة الاستماع اشتغلت.",Toast.LENGTH_SHORT).show();}catch(Exception e){prefs.edit().putBoolean("voice_active",false).apply();addMessage("assistant","مش قادر أشغّل الاستماع دلوقتي. افتح صلاحية الميكروفون وجرب تاني.");}}
+ void stopVoice(){stopService(new Intent(this,VoiceService.class));prefs.edit().putBoolean("voice_active",false).apply();if(voiceControl!=null)voiceControl.invalidate();}
  @Override public void onRequestPermissionsResult(int r,String[] p,int[] g){super.onRequestPermissionsResult(r,p,g);if(r==REQ&&g.length>0&&g[0]==PackageManager.PERMISSION_GRANTED)startVoice();}
  @Override protected void onDestroy(){if(tts!=null)tts.shutdown();super.onDestroy();}
 }
