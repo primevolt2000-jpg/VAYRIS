@@ -59,13 +59,13 @@ public class MainActivity extends Activity {
   Paint p=new Paint(3);float phase=0;Handler anim=new Handler(Looper.getMainLooper());Runnable tick=new Runnable(){public void run(){phase+=.075f;invalidate();anim.postDelayed(this,45);}};
   BrainMark(int size){super(MainActivity.this);setLayerType(View.LAYER_TYPE_SOFTWARE,null);if(size>=80)anim.post(tick);}
   protected void onDraw(Canvas c){float x=getWidth()/2f,y=getHeight()/2f,r=Math.min(getWidth(),getHeight())*.43f;
-   p.setStyle(Paint.Style.FILL);p.setColor(Color.argb(35,0,210,255));c.drawCircle(x,y,r*1.25f,p);
-   p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(dp(1.2f));p.setColor(Color.rgb(0,160,205));c.drawCircle(x,y,r*1.12f,p);
+   p.setStyle(Paint.Style.FILL);p.setColor(Color.HSVToColor(38,new float[]{(185+phase*24)%360,0.9f,1f}));c.drawCircle(x,y,r*1.25f,p);
+   p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(dp(1.2f));p.setColor(Color.HSVToColor(new float[]{(188+phase*22)%360,0.9f,0.8f}));c.drawCircle(x,y,r*1.12f,p);
    p.setStyle(Paint.Style.FILL);p.setColor(Color.rgb(7,30,46));c.drawCircle(x,y,r,p);
-   p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(dp(1.5f));p.setStrokeCap(Paint.Cap.ROUND);p.setColor(Color.rgb(0,220,255));
+   p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(dp(1.5f));p.setStrokeCap(Paint.Cap.ROUND);p.setColor(Color.HSVToColor(new float[]{(185+phase*28)%360,0.85f,1f}));
    Path left=new Path();left.moveTo(x,y-r*.72f);left.cubicTo(x-r*.65f,y-r*.9f,x-r*.95f,y-r*.25f,x-r*.72f,y+r*.12f);left.cubicTo(x-r*.95f,y+r*.72f,x-r*.25f,y+r*.9f,x,y+r*.55f);
    Path right=new Path();right.moveTo(x,y-r*.72f);right.cubicTo(x+r*.65f,y-r*.9f,x+r*.95f,y-r*.25f,x+r*.72f,y+r*.12f);right.cubicTo(x+r*.95f,y+r*.72f,x+r*.25f,y+r*.9f,x,y+r*.55f);c.drawPath(left,p);c.drawPath(right,p);
-   for(int i=0;i<7;i++){float a=(float)(i*Math.PI/3.2+phase),rad=r*(.35f+(i%3)*.12f);float nx=x+(float)Math.cos(a)*rad,ny=y+(float)Math.sin(a)*rad;p.setStyle(Paint.Style.FILL);p.setColor(Color.rgb(80,240,255));c.drawCircle(nx,ny,dp(2.1f),p);p.setStyle(Paint.Style.STROKE);p.setColor(Color.argb(125,0,210,255));c.drawLine(x,y,nx,ny,p);}
+   for(int i=0;i<7;i++){float a=(float)(i*Math.PI/3.2+phase),rad=r*(.35f+(i%3)*.12f);float nx=x+(float)Math.cos(a)*rad,ny=y+(float)Math.sin(a)*rad;p.setStyle(Paint.Style.FILL);p.setColor(Color.HSVToColor(new float[]{(180+phase*35+i*19)%360,0.8f,1f}));c.drawCircle(nx,ny,dp(2.1f),p);p.setStyle(Paint.Style.STROKE);p.setColor(Color.argb(125,0,210,255));c.drawLine(x,y,nx,ny,p);}
   }
   protected void onDetachedFromWindow(){anim.removeCallbacks(tick);super.onDetachedFromWindow();}
  }
@@ -73,8 +73,8 @@ public class MainActivity extends Activity {
   Paint p=new Paint(3);float t=0;Runnable frame=new Runnable(){public void run(){t+=.035f;invalidateSelf();scheduleSelf(this,System.currentTimeMillis()+40);}};
   ElectronBackgroundDrawable(){}
   public void draw(Canvas c){Rect b=getBounds();float w=b.width(),hh=b.height();c.drawColor(Color.rgb(6,12,22));
-   p.setStyle(Paint.Style.FILL);for(int i=0;i<30;i++){double a=i*2.399963;float base=35+(i%6)*23;float x=(float)(w*.5+Math.cos(a+t*(.35+i%3*.08))*base*2.1);float y=(float)(hh*.5+Math.sin(a+t*(.4+i%4*.06))*base*3.2);if(x<0||x>w||y<0||y>hh)continue;p.setColor(Color.argb(20,0,170,220));c.drawCircle(x,y,dp(10),p);p.setColor(Color.argb(130,0,205,245));c.drawCircle(x,y,dp(i%3==0?2.1f:1.2f),p);}
-   p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(dp(1));for(int j=0;j<5;j++){float yy=(hh*(j+1)/6f)+(float)Math.sin(t+j)*dp(9);p.setColor(Color.argb(20,0,150,205));c.drawLine(0,yy,w,yy,p);}
+   p.setStyle(Paint.Style.FILL);for(int i=0;i<30;i++){double a=i*2.399963;float base=35+(i%6)*23;float x=(float)(w*.5+Math.cos(a+t*(.35+i%3*.08))*base*2.1);float y=(float)(hh*.5+Math.sin(a+t*(.4+i%4*.06))*base*3.2);if(x<0||x>w||y<0||y>hh)continue;p.setColor(Color.argb(20,0,170,220));c.drawCircle(x,y,dp(10),p);p.setColor(Color.HSVToColor(190,new float[]{(175+t*38+i*11)%360,0.82f,1f}));c.drawCircle(x,y,dp(i%3==0?2.1f:1.2f),p);}
+   p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(dp(1));for(int j=0;j<5;j++){float yy=(hh*(j+1)/6f)+(float)Math.sin(t+j)*dp(9);p.setColor(Color.HSVToColor(24,new float[]{(180+t*25+j*20)%360,0.8f,0.8f}));c.drawLine(0,yy,w,yy,p);}
   }
   public void setAlpha(int a){}public void setColorFilter(android.graphics.ColorFilter f){}public int getOpacity(){return android.graphics.PixelFormat.OPAQUE;}
  }
@@ -127,8 +127,8 @@ public class MainActivity extends Activity {
  void saveHistory(){prefs.edit().putString("history",history.toString()).apply();}
  void loadHistory(){try{history=new JSONArray(prefs.getString("history","[]"));}catch(Exception e){history=new JSONArray();}}
  void sendMessage(){if(busy)return;String pending=input.getText().toString().trim();if(pending.isEmpty())return;input.setText("");((InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(input.getWindowToken(),0);addMessage("user",pending);busy=true;showThinking();uiHandler.postDelayed(()->{removeThinking();processMessage(pending);busy=false;},520);}
- void processMessage(String s){if(s.isEmpty())return;if(pendingComposeContact!=null){String who=pendingComposeContact;boolean wa=pendingComposeWhatsapp;pendingComposeContact=null;pendingComposeWhatsapp=false;openMessageForContact(who,s,wa);return;}if(switchModeCommand(s))return;String q=normalizeArabic(s);if(q.contains("فعل التحكم بالتطبيقات")||q.contains("اعدادات التحكم بالتطبيقات")){startActivity(new Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS));addMessage("assistant","فتحت إعدادات إمكانية الوصول. اختار VAYRIS وفعّل الخدمة.");return;}if(handleAccessibilityCommand(s,q))return;if(handleComposeMessage(s,q))return;
-  if(q.equals("مساعده")||q.equals("help")||q.contains("الاوامر")||q.contains("تقدر تعمل ايه")){addMessage("assistant",offlineReply("help"));return;}
+ void processMessage(String s){if(s.isEmpty())return;if(pendingComposeContact!=null){String who=pendingComposeContact;boolean wa=pendingComposeWhatsapp;pendingComposeContact=null;pendingComposeWhatsapp=false;openMessageForContact(who,s,wa);return;}if(switchModeCommand(s))return;String q=normalizeArabic(s);if(q.contains("فعل التحكم بالتطبيقات")||q.contains("اعدادات التحكم بالتطبيقات")){startActivity(new Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS));addMessage("assistant","فتحت إعدادات إمكانية الوصول. اختار VAYRIS وفعّل الخدمة.");return;}if(handleAccessibilityCommand(s,q))return;if(handleCallCommand(s,q))return;if(handleComposeMessage(s,q))return;
+  if(q.equals("مساعده")||q.equals("help")||q.contains("الاوامر")||q.contains("تقدر تعمل ايه")){showCommandsDialog();return;}
   if(q.contains("وقف الاستماع")||q.contains("اقفل الصوت")||q.contains("اسكت يا فايرس")||q.contains("بطل تسمع")){stopVoice();addMessage("assistant","تمام، وقفت الاستماع الصوتي.");return;}
   if(q.contains("ابدأ الاستماع")||q.contains("شغل الصوت")||q.contains("اسمعني")||q.contains("ابدأ يا فايرس")){requestVoice();addMessage("assistant","شغّلت خدمة الاستماع.");return;}
   if(q.contains("شغل اعلان المكالمات")||q.contains("فعل اعلان المكالمات")){prefs.edit().putBoolean("announce_calls",true).apply();addMessage("assistant","إعلان المكالمات اتشغّل. اتأكد إنك مدي صلاحيات الهاتف وجهات الاتصال.");return;}
@@ -176,6 +176,26 @@ public class MainActivity extends Activity {
   return true;
  }
 
+boolean handleCallCommand(String raw,String q){
+ java.util.regex.Matcher m=java.util.regex.Pattern.compile("^(?:من فضلك\\s+)?(?:اتصل|كلم|رن)(?:لي|ني)?\\s+(?:ب|على|علي|ل)?\\s*(.+)$").matcher(q);
+ if(!m.find()&&!q.startsWith("اعمل مكالمه "))return false;
+ String who=m.find(0)?m.group(1).trim():q.substring("اعمل مكالمه ".length()).trim();
+ who=who.replaceFirst("^(?:ب|على|علي|ل)\\s*","").trim();
+ if(who.isEmpty()){addMessage("assistant","أتصل بمين؟ قول الاسم أو اللقب المحفوظ في جهات الاتصال.");return true;}
+ if(checkSelfPermission(Manifest.permission.READ_CONTACTS)!=PackageManager.PERMISSION_GRANTED){addMessage("assistant","محتاج إذن جهات الاتصال عشان أحدد الشخص الصحيح. وافق على الإذن وكرر الأمر.");requestPermissions(new String[]{Manifest.permission.READ_CONTACTS},93);return true;}
+ ArrayList<String[]> matches=new ArrayList<>();android.database.Cursor cur=null;String wanted=normalizeArabic(who);
+ try{cur=getContentResolver().query(ContactsContract.CommonDataKinds.Phone.CONTENT_URI,new String[]{ContactsContract.CommonDataKinds.Phone.NUMBER,ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME},null,null,null);
+  if(cur!=null)while(cur.moveToNext()){String name=cur.getString(1),num=cur.getString(0);if(name==null||num==null)continue;String n=normalizeArabic(name);boolean match=n.equals(wanted);
+   if(!match&&Arrays.asList("امي","ماما","والدتي","الوالده").contains(wanted))match=n.equals("امي")||n.equals("ماما")||n.equals("والدتي")||n.equals("الوالده")||n.equals("mom")||n.equals("mother");
+   if(!match&&Arrays.asList("ابويا","بابا","والدي","الوالد").contains(wanted))match=n.equals("ابويا")||n.equals("بابا")||n.equals("والدي")||n.equals("الوالد")||n.equals("dad")||n.equals("father");
+   if(match){boolean exists=false;for(String[] a:matches)if(a[0].equals(num))exists=true;if(!exists)matches.add(new String[]{num,name});}
+  }
+ }catch(Exception ignored){}finally{if(cur!=null)cur.close();}
+ if(matches.isEmpty()){addMessage("assistant","مش لاقي جهة اتصال مطابقة لـ «"+who+"». احفظ اللقب في الاسم أو استخدم الاسم المسجل بالحروف نفسها، ومش هخمن رقم.");return true;}
+ if(matches.size()>1){String[] choices=new String[matches.size()];for(int i=0;i<matches.size();i++)choices[i]=matches.get(i)[1]+" — "+matches.get(i)[0];new AlertDialog.Builder(this).setTitle("اختار جهة الاتصال").setItems(choices,(d,i)->dialContact(matches.get(i)[0],matches.get(i)[1])).setNegativeButton("إلغاء",null).show();return true;}
+ dialContact(matches.get(0)[0],matches.get(0)[1]);return true;
+}
+void dialContact(String number,String name){try{startActivity(new Intent(Intent.ACTION_DIAL,Uri.parse("tel:"+Uri.encode(number))));addMessage("assistant","فتحت شاشة الاتصال بـ "+name+". راجع الرقم واضغط اتصال بنفسك.");}catch(Exception e){addMessage("assistant","مش قادر أفتح شاشة الاتصال دلوقتي.");}}
  boolean handleComposeMessage(String raw,String q){
   boolean whatsapp=q.contains("واتس")||q.contains("واتساب");
   boolean messaging=whatsapp||q.contains("رسائل")||q.contains("مسجات");
@@ -214,7 +234,34 @@ public class MainActivity extends Activity {
   try{Intent query=new Intent(Intent.ACTION_MAIN,null);query.addCategory(Intent.CATEGORY_LAUNCHER);for(android.content.pm.ResolveInfo ri:getPackageManager().queryIntentActivities(query,0)){String name=normalizeArabic(ri.loadLabel(getPackageManager()).toString());if(name.equals(target)||name.startsWith(target+" ")){Intent launch=new Intent(Intent.ACTION_MAIN);launch.addCategory(Intent.CATEGORY_LAUNCHER);launch.setClassName(ri.activityInfo.packageName,ri.activityInfo.name);launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);startActivity(launch);addMessage("assistant","تمام، فتحت "+ri.loadLabel(getPackageManager())+".");return true;}}}catch(Exception ignored){}return false;}
 void launchApp(String pkg,String name){try{Intent i=getPackageManager().getLaunchIntentForPackage(pkg);if(i==null){addMessage("assistant","تطبيق "+name+" مش مثبت على الجهاز.");return;}startActivity(i);addMessage("assistant","تم فتح "+name+".");}catch(Exception e){addMessage("assistant","تعذر فتح "+name+".");}}
 void showMemoryDialog(){StringBuilder out=new StringBuilder();for(int i=Math.max(0,history.length()-20);i<history.length();i++){JSONObject item=history.optJSONObject(i);if(item!=null)out.append(item.optString("role").equals("user")?"إنت: ":"فايرس: ").append(item.optString("content")).append("\n\n");}if(out.length()==0)out.append("لسه مفيش محادثات محفوظة.");new AlertDialog.Builder(this).setTitle("سجل المحادثة").setMessage(out.toString()).setPositiveButton("قفل",null).show();}
-void showSystemInfo(){boolean enabled=prefs.getBoolean("announce_calls",true);boolean permissionOk=checkSelfPermission(Manifest.permission.READ_PHONE_STATE)==PackageManager.PERMISSION_GRANTED&&checkSelfPermission(Manifest.permission.READ_CONTACTS)==PackageManager.PERMISSION_GRANTED&&checkSelfPermission("android.permission.READ_CALL_LOG")==PackageManager.PERMISSION_GRANTED;String info="الأوامر المحلية  •  شغّالة\nتوكين ذكاء اصطناعي  •  مش مطلوب\nإعلان المكالمات  •  "+(enabled?"شغّال":"مقفول")+(enabled&&!permissionOk?" • محتاج صلاحيات":"")+"\nالبحث  •  بيفتح المتصفح";new AlertDialog.Builder(this).setTitle("إعدادات فايرس").setMessage(info).setNeutralButton("تفعيل التحكم بالتطبيقات",(d,w)->startActivity(new Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS))).setNegativeButton(enabled?"اقفل إعلان المكالمات":"شغّل إعلان المكالمات",(d,w)->{prefs.edit().putBoolean("announce_calls",!enabled).apply();Toast.makeText(this,!enabled?"إعلان المكالمات اتشغّل.":"إعلان المكالمات اتقفل.",Toast.LENGTH_SHORT).show();}).setPositiveButton("قفل",null).show();}
+void showSystemInfo(){
+ String[] items={"الصوت والاستماع","إعلان المكالمات","التحكم بالتطبيقات","المظهر والألوان","اللغة","الخصوصية والأذونات","الحساب والبريد","سجل المحادثة","قائمة الأوامر"};
+ new AlertDialog.Builder(this).setTitle("إعدادات VAYRIS").setItems(items,(d,which)->{
+  switch(which){
+   case 0: new AlertDialog.Builder(this).setTitle("الصوت والاستماع").setMessage("الاستماع الصوتي: "+(prefs.getBoolean("voice_active",false)?"شغّال":"متوقف")+"\nالرد الصوتي متاح بعد الأوامر الصوتية.").setPositiveButton(prefs.getBoolean("voice_active",false)?"إيقاف الاستماع":"تشغيل الاستماع",(x,w)->{if(prefs.getBoolean("voice_active",false))stopVoice();else requestVoice();}).setNegativeButton("إغلاق",null).show();break;
+   case 1: boolean en=prefs.getBoolean("announce_calls",true);new AlertDialog.Builder(this).setTitle("إعلان المكالمات").setMessage("إعلان اسم المتصل عند توفر بياناته.").setPositiveButton(en?"إيقاف":"تشغيل",(x,w)->prefs.edit().putBoolean("announce_calls",!en).apply()).setNegativeButton("إغلاق",null).show();break;
+   case 2:startActivity(new Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS));break;
+   case 3:new AlertDialog.Builder(this).setTitle("المظهر").setMessage("المظهر الحالي: داكن مع تأثيرات إلكترونية. خيارات تخصيص الألوان والحركة قيد الإعداد.").setPositiveButton("تمام",null).show();break;
+   case 4:new AlertDialog.Builder(this).setTitle("اللغة").setMessage("لغة الأوامر والواجهة الحالية: العربية المصرية.").setPositiveButton("تمام",null).show();break;
+   case 5:startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,Uri.parse("package:"+getPackageName())));break;
+   case 6:new AlertDialog.Builder(this).setTitle("الحساب والبريد").setMessage("تسجيل الدخول بالبريد غير مفعّل حاليًا. يحتاج ربط خدمة مصادقة آمنة قبل استخدامه؛ لن نطلب منك كلمة مرور داخل نسخة تجريبية.").setPositiveButton("تمام",null).show();break;
+   case 7:showMemoryDialog();break;
+   case 8:showCommandsDialog();break;
+  }
+ }).show();
+}
+void showCommandsDialog(){
+ String guide="الاتصال: اتصل بأمي • كلم ماما • رن على أحمد\n"+
+ "التطبيقات: افتح واتساب • شغل يوتيوب • افتح الكاميرا • افتح الخرائط\n"+
+ "الرسائل: افتح واتساب واكتب رسالة وصلت البيت لأمي • اكتب رسالة لأمي: أنا وصلت\n"+
+ "الصوت: ابدأ الاستماع • وقف الاستماع\n"+
+ "المكالمات: شغل إعلان المكالمات • اقفل إعلان المكالمات\n"+
+ "النظام: افتح الإعدادات • افتح الواي فاي • افتح البلوتوث • افتح جهات الاتصال\n"+
+ "التذكيرات: اضغط علامة + لإضافة تذكير\n"+
+ "التحكم: ارجع • روح للشاشة الرئيسية • اسحب لفوق • اسحب لتحت • اضغط على [اسم العنصر]\n"+
+ "الأوضاع: وضع عام • وضع إنترنت • وضع دراسة • وضع تركيز";
+ new AlertDialog.Builder(this).setTitle("دليل أوامر VAYRIS").setMessage(guide).setPositiveButton("تمام",null).show();
+}
 void openWebSearch(String query){
   try{Intent i=new Intent(Intent.ACTION_WEB_SEARCH);i.putExtra("query",query);startActivity(i);}
   catch(Exception e){try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://www.google.com/search?q="+URLEncoder.encode(query,"UTF-8"))));}catch(Exception x){addMessage("assistant","تعذر فتح المتصفح. تحقق من وجود متصفح على الجهاز.");return;}}
