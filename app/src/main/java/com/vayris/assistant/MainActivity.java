@@ -56,7 +56,7 @@ public class MainActivity extends Activity {
 
  class BrainMark extends View{
   Paint p=new Paint(3);float phase=0;Handler anim=new Handler(Looper.getMainLooper());Runnable tick=new Runnable(){public void run(){phase+=.075f;invalidate();anim.postDelayed(this,45);}};
-  BrainMark(int size){super(MainActivity.this);setLayerType(View.LAYER_TYPE_SOFTWARE,null);anim.post(tick);}
+  BrainMark(int size){super(MainActivity.this);setLayerType(View.LAYER_TYPE_SOFTWARE,null);if(size>=80)anim.post(tick);}
   protected void onDraw(Canvas c){float x=getWidth()/2f,y=getHeight()/2f,r=Math.min(getWidth(),getHeight())*.43f;
    p.setStyle(Paint.Style.FILL);p.setColor(Color.argb(35,0,210,255));c.drawCircle(x,y,r*1.25f,p);
    p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(dp(1.2f));p.setColor(Color.rgb(0,160,205));c.drawCircle(x,y,r*1.12f,p);
