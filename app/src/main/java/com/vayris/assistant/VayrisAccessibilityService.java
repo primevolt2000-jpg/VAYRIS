@@ -24,7 +24,7 @@ public class VayrisAccessibilityService extends AccessibilityService {
    if("HOME".equals(action))return performGlobalAction(GLOBAL_ACTION_HOME);
    AccessibilityNodeInfo root=getRootInActiveWindow();if(root==null)return false;
    if("UP".equals(action)||"DOWN".equals(action)){
-    return root.performAction("UP".equals(action)?AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_BACKWARD.getId():AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_FORWARD.getId());
+    return scrollNode(root,"UP".equals(action)?AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_BACKWARD.getId():AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_FORWARD.getId());
    }
    if("TYPE".equals(action)){
     AccessibilityNodeInfo focus=findFocusedEditable(root);if(focus==null)return false;
@@ -39,7 +39,7 @@ public class VayrisAccessibilityService extends AccessibilityService {
   }catch(Exception ignored){}
   return false;
  }
- AccessibilityNodeInfo findFocusedEditable(AccessibilityNodeInfo node){
+ boolean scrollNode(AccessibilityNodeInfo node,int action){if(node==null)return false;if(node.isScrollable()&&node.performAction(action))return true;for(int i=0;i<node.getChildCount();i++){if(scrollNode(node.getChild(i),action))return true;}return false;}\n AccessibilityNodeInfo findFocusedEditable(AccessibilityNodeInfo node){
   if(node==null)return null;if(node.isFocused()&&node.isEditable())return node;
   for(int i=0;i<node.getChildCount();i++){AccessibilityNodeInfo found=findFocusedEditable(node.getChild(i));if(found!=null)return found;}
   return null;
