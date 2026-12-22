@@ -24,47 +24,36 @@ public class MainActivity extends Activity {
  void handleVoiceIntent(Intent intent){if(intent==null)return;String command=intent.getStringExtra("voice_command");if(command!=null&&!command.trim().isEmpty()&&input!=null){intent.removeExtra("voice_command");input.setText(command);speakNextReply=true;sendMessage();}}
  @Override protected void onNewIntent(Intent intent){super.onNewIntent(intent);setIntent(intent);handleVoiceIntent(intent);}
  void build(){
-  root=new LinearLayout(this);root.setOrientation(1);root.setPadding(16,12,16,10);root.setBackgroundColor(Color.rgb(4,9,19));setContentView(root);
-  LinearLayout header=new LinearLayout(this);header.setGravity(Gravity.CENTER_VERTICAL);header.setPadding(14,13,12,13);header.setBackground(round(Color.rgb(10,24,40),22));root.addView(header,new LinearLayout.LayoutParams(-1,-2));
-  TextView mark=label("V",27,Color.WHITE);mark.setTypeface(null,Typeface.BOLD);mark.setGravity(Gravity.CENTER);mark.setBackground(round(Color.rgb(0,116,158),18));header.addView(mark,new LinearLayout.LayoutParams(52,52));
+  root=new LinearLayout(this);root.setOrientation(1);root.setPadding(15,12,15,10);root.setBackgroundColor(Color.rgb(3,8,18));setContentView(root);
+  LinearLayout header=new LinearLayout(this);header.setGravity(Gravity.CENTER_VERTICAL);header.setPadding(13,12,13,12);header.setBackground(round(Color.rgb(9,23,39),22));root.addView(header,new LinearLayout.LayoutParams(-1,-2));
+  TextView mark=label("V",26,Color.rgb(220,250,255));mark.setTypeface(Typeface.create("sans-serif-black",Typeface.BOLD));mark.setGravity(Gravity.CENTER);mark.setBackground(round(Color.rgb(0,105,145),18));header.addView(mark,new LinearLayout.LayoutParams(54,54));
   LinearLayout names=new LinearLayout(this);names.setOrientation(1);names.setPadding(12,0,0,0);header.addView(names,new LinearLayout.LayoutParams(0,-2,1));
-  TextView head=label("VAYRIS",23,Color.WHITE);head.setTypeface(null,Typeface.BOLD);head.setPadding(0,0,0,1);names.addView(head);
-  names.addView(label("PERSONAL ASSISTANT SYSTEM",9,Color.rgb(132,169,190)));
-  status=label("INITIALIZING SYSTEM...",10,cyan);status.setPadding(0,5,0,0);names.addView(status);
-  Button settings=button("⋯");settings.setTextSize(19);header.addView(settings,new LinearLayout.LayoutParams(44,46));settings.setOnClickListener(v->showSystemInfo());
+  TextView head=label("V A Y R I S",21,Color.WHITE);head.setTypeface(Typeface.create("sans-serif-black",Typeface.BOLD));head.setPadding(0,0,0,1);names.addView(head);
+  names.addView(label("PERSONAL COMMAND INTERFACE",9,Color.rgb(107,164,190)));
+  status=label("SYSTEM ONLINE  •  READY",9,Color.rgb(0,220,255));status.setPadding(0,5,0,0);names.addView(status);
+  Button settings=button("⋮");settings.setTextSize(20);header.addView(settings,new LinearLayout.LayoutParams(43,46));settings.setOnClickListener(v->showSystemInfo());
 
-  LinearLayout core=new LinearLayout(this);core.setGravity(Gravity.CENTER_VERTICAL);core.setPadding(15,12,15,12);core.setBackground(round(Color.rgb(8,31,48),20));LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,-2);cp.setMargins(0,12,0,8);root.addView(core,cp);
-  telemetry=label("MEMORY  --     BATTERY  --     NETWORK  --",9,Color.rgb(116,202,225));
-  telemetry.setTypeface(Typeface.MONOSPACE);
-  telemetry.setPadding(14,10,14,10);
-  telemetry.setBackground(round(Color.rgb(6,17,29),13));
-  LinearLayout.LayoutParams tlp=new LinearLayout.LayoutParams(-1,-2);tlp.setMargins(0,0,0,9);root.addView(telemetry,tlp);
-  updateTelemetry();
-  TextView reactor=label("◉",36,cyan);reactor.setGravity(Gravity.CENTER);reactor.setBackground(round(Color.rgb(7,55,77),40));core.addView(reactor,new LinearLayout.LayoutParams(62,62));
-  LinearLayout coreText=new LinearLayout(this);coreText.setOrientation(1);coreText.setPadding(13,0,0,0);core.addView(coreText,new LinearLayout.LayoutParams(0,-2,1));
-  TextView coreTitle=label("SYSTEM CORE",11,Color.rgb(129,192,215));coreTitle.setPadding(0,0,0,3);coreText.addView(coreTitle);
-  TextView coreState=label("Ready for your command",16,Color.WHITE);coreState.setTypeface(null,Typeface.BOLD);coreState.setPadding(0,0,0,3);coreText.addView(coreState);
-  coreText.addView(label("VOICE  •  LOCAL COMMANDS  •  CALL ALERTS",9,Color.rgb(105,150,174)));
+  LinearLayout hero=new LinearLayout(this);hero.setOrientation(1);hero.setGravity(Gravity.CENTER);hero.setPadding(14,18,14,16);hero.setBackground(round(Color.rgb(7,26,44),25));LinearLayout.LayoutParams hp=new LinearLayout.LayoutParams(-1,-2);hp.setMargins(0,12,0,9);root.addView(hero,hp);
+  TextView core=label("◈",49,Color.rgb(0,220,255));core.setGravity(Gravity.CENTER);core.setBackground(round(Color.rgb(5,55,78),60));hero.addView(core,new LinearLayout.LayoutParams(94,94));
+  TextView welcome=label("جاهز أسمعك",20,Color.WHITE);welcome.setTypeface(Typeface.create("sans-serif-medium",Typeface.BOLD));welcome.setGravity(Gravity.CENTER);welcome.setPadding(0,12,0,2);hero.addView(welcome);
+  TextView hint=label("قول: افتح واتساب، شغّل الكاميرا، فكرني...",11,Color.rgb(127,177,199));hint.setGravity(Gravity.CENTER);hint.setPadding(0,0,0,8);hero.addView(hint);
+  telemetry=label("RAM  --     BATTERY  --     LINK  --",9,Color.rgb(119,203,224));telemetry.setGravity(Gravity.CENTER);telemetry.setTypeface(Typeface.MONOSPACE);telemetry.setBackground(round(Color.rgb(4,15,28),13));hero.addView(telemetry,new LinearLayout.LayoutParams(-1,-2));updateTelemetry();
 
-  LinearLayout actions=new LinearLayout(this);actions.setPadding(0,3,0,7);root.addView(actions);
-  Button voice=button("◉   VOICE");Button reminder=button("＋   REMINDER");
-  actions.addView(voice,new LinearLayout.LayoutParams(0,48,1));LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(0,48,1);rp.setMargins(8,0,0,0);actions.addView(reminder,rp);
-  voice.setOnClickListener(v->requestVoice());reminder.setOnClickListener(v->reminderDialog());
+  LinearLayout tools=new LinearLayout(this);tools.setGravity(Gravity.CENTER);LinearLayout.LayoutParams tp=new LinearLayout.LayoutParams(-1,-2);tp.setMargins(0,0,0,8);root.addView(tools,tp);
+  Button voice=button("◉  تشغيل الصوت");Button reminder=button("＋  تذكير");tools.addView(voice,new LinearLayout.LayoutParams(0,48,1));LinearLayout.LayoutParams rlp=new LinearLayout.LayoutParams(0,48,1);rlp.setMargins(8,0,0,0);tools.addView(reminder,rlp);voice.setOnClickListener(v->requestVoice());reminder.setOnClickListener(v->reminderDialog());
 
-  LinearLayout modePanel=new LinearLayout(this);modePanel.setGravity(Gravity.CENTER_VERTICAL);modePanel.setPadding(13,9,13,9);modePanel.setBackground(round(Color.rgb(9,20,33),15));root.addView(modePanel,new LinearLayout.LayoutParams(-1,-2));
-  TextView modeDot=label("●",12,cyan);modeDot.setPadding(2,0,8,0);modePanel.addView(modeDot);
-  modeStatus=label("ACTIVE MODE  •  "+activeMode,10,Color.rgb(178,218,235));modeStatus.setPadding(0,2,0,2);modePanel.addView(modeStatus);
-  TextView modeHint=label("Say: VAYRIS, mode...",9,Color.rgb(103,143,165));modeHint.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);modePanel.addView(modeHint,new LinearLayout.LayoutParams(0,-2,1));
-  HorizontalScrollView modeScroll=new HorizontalScrollView(this);modeScroll.setHorizontalScrollBarEnabled(false);modeBar=new LinearLayout(this);modeBar.setOrientation(LinearLayout.HORIZONTAL);modeScroll.addView(modeBar);LinearLayout.LayoutParams modeLp=new LinearLayout.LayoutParams(-1,-2);modeLp.setMargins(0,5,0,3);root.addView(modeScroll,modeLp);renderModes();
+  LinearLayout quick=new LinearLayout(this);quick.setOrientation(1);quick.setPadding(12,9,12,9);quick.setBackground(round(Color.rgb(7,17,30),16));root.addView(quick,new LinearLayout.LayoutParams(-1,-2));
+  TextView qtitle=label("أوامر سريعة",10,Color.rgb(111,177,201));qtitle.setTypeface(null,Typeface.BOLD);qtitle.setPadding(3,0,0,5);quick.addView(qtitle);
+  String[][] shortcuts={{"واتساب","افتح واتساب"},{"يوتيوب","افتح يوتيوب"},{"الكاميرا","افتح الكاميرا"},{"الخرائط","افتح الخرائط"},{"الوقت","الساعة كام"},{"الإعدادات","افتح الإعدادات"}};
+  for(int row=0;row<2;row++){LinearLayout line=new LinearLayout(this);quick.addView(line);for(int col=0;col<3;col++){String[] item=shortcuts[row*3+col];Button b=button(item[0]);b.setTextSize(10);b.setBackground(round(Color.rgb(13,38,55),12));LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(0,39,1);bp.setMargins(3,3,3,3);line.addView(b,bp);b.setOnClickListener(v->{input.setText(item[1]);sendMessage();});}}
 
-  TextView chatLabel=label("CONVERSATION",10,Color.rgb(100,155,181));chatLabel.setTypeface(null,Typeface.BOLD);chatLabel.setPadding(4,12,0,4);root.addView(chatLabel);
+  TextView chatLabel=label("المحادثة",11,Color.rgb(110,169,193));chatLabel.setTypeface(null,Typeface.BOLD);chatLabel.setPadding(4,12,0,4);root.addView(chatLabel);
   scroll=new ScrollView(this);scroll.setFillViewport(false);scroll.setVerticalScrollBarEnabled(false);messages=new LinearLayout(this);messages.setOrientation(1);messages.setPadding(2,2,2,10);scroll.addView(messages);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
-
-  LinearLayout composer=new LinearLayout(this);composer.setGravity(Gravity.CENTER_VERTICAL);composer.setPadding(10,6,6,6);composer.setBackground(round(Color.rgb(12,27,42),20));LinearLayout.LayoutParams compLp=new LinearLayout.LayoutParams(-1,-2);compLp.setMargins(0,7,0,0);root.addView(composer,compLp);
-  input=new EditText(this);input.setSingleLine(false);input.setMaxLines(4);input.setTextColor(Color.WHITE);input.setHintTextColor(Color.rgb(115,145,164));input.setHint("Message VAYRIS...");input.setTextSize(14);input.setBackgroundColor(Color.TRANSPARENT);input.setPadding(10,9,8,9);composer.addView(input,new LinearLayout.LayoutParams(0,-2,1));
-  Button send=button("➤");send.setTextSize(18);send.setBackground(round(Color.rgb(0,115,157),16));composer.addView(send,new LinearLayout.LayoutParams(48,48));send.setOnClickListener(v->sendMessage());
+  LinearLayout composer=new LinearLayout(this);composer.setGravity(Gravity.CENTER_VERTICAL);composer.setPadding(10,6,6,6);composer.setBackground(round(Color.rgb(11,27,43),20));LinearLayout.LayoutParams compLp=new LinearLayout.LayoutParams(-1,-2);compLp.setMargins(0,7,0,0);root.addView(composer,compLp);
+  input=new EditText(this);input.setSingleLine(false);input.setMaxLines(4);input.setTextColor(Color.WHITE);input.setHintTextColor(Color.rgb(115,145,164));input.setHint("اكتب أمرك هنا...");input.setTextSize(14);input.setBackgroundColor(Color.TRANSPARENT);input.setPadding(10,9,8,9);composer.addView(input,new LinearLayout.LayoutParams(0,-2,1));
+  Button send=button("➤");send.setTextSize(18);send.setBackground(round(Color.rgb(0,128,174),16));composer.addView(send,new LinearLayout.LayoutParams(48,48));send.setOnClickListener(v->sendMessage());
   LinearLayout nav=new LinearLayout(this);nav.setGravity(Gravity.CENTER);nav.setPadding(0,7,0,0);root.addView(nav,new LinearLayout.LayoutParams(-1,-2));
-  String[] navNames={"⌂  HOME","◉  CHAT","▤  MEMORY","⚙  SETTINGS"};
+  String[] navNames={"⌂  الرئيسية","◉  المحادثة","▤  السجل","⚙  الإعدادات"};
   for(int n=0;n<navNames.length;n++){final int page=n;Button item=button(navNames[n]);item.setTextSize(9);item.setBackground(round(Color.rgb(8,24,38),13));LinearLayout.LayoutParams np=new LinearLayout.LayoutParams(0,42,1);np.setMargins(3,0,3,0);nav.addView(item,np);item.setOnClickListener(v->{if(page==0){scroll.smoothScrollTo(0,0);updateTelemetry();}else if(page==1){input.requestFocus();((InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).showSoftInput(input,InputMethodManager.SHOW_IMPLICIT);}else if(page==2){showMemoryDialog();}else{showSystemInfo();}});}
   renderHistory();
  }
