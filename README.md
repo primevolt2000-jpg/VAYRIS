@@ -14,11 +14,12 @@ VAYRIS does not require a Hugging Face or other AI API token. Core commands run 
 - `مساعدة` / `help`
 - `افتح واتساب`, `افتح يوتيوب`, `افتح الخرائط`, `افتح المتصفح`
 - `افتح الكاميرا`, `افتح الرسائل`, `افتح الهاتف`, `افتح الإعدادات`
+- `شغل إعلان المكالمات`, `اقفل إعلان المكالمات`
 - `الوقت`, `التاريخ`
 - `فايرس وضع توني`, `فايرس وضع الإنترنت`, `فايرس وضع أوفلاين`, `فايرس وضع الدراسة`, `فايرس وضع المطور`, `فايرس وضع التركيز`
 - In Internet mode, a query opens the browser search page.
 
-Voice mode listens for “VAYRIS” or “فايرس” followed by a command. Android may restrict background app launches; if so, open VAYRIS and retry.
+Voice mode listens for “VAYRIS” or “فايرس” followed by a command and speaks back supported command responses. Android may restrict background app launches; if so, open VAYRIS and retry.
 
 ## Caller announcements
 When enabled, the app announces incoming callers using Android text-to-speech. A saved contact name is used when available; otherwise the incoming number is announced when Android supplies it. Phone, Contacts, and (on some Android versions) Call Log permissions may be required. Call announcements can be turned off from Settings. The feature must be tested on the target phone and carrier because Android versions and manufacturers differ in how they expose caller IDs.
