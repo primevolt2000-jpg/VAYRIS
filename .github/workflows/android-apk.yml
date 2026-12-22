@@ -1,5 +1,5 @@
 name: Build VAYRIS APK
-run-name: VAYRIS 1.5.0 candidate validation
+run-name: VAYRIS 1.6.0 release candidate validation
 on:
   workflow_dispatch:
   push:
