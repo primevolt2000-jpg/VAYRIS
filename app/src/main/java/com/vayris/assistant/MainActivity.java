@@ -84,7 +84,7 @@ public class MainActivity extends Activity {
  void addMessage(String role,String content){try{JSONObject o=new JSONObject();o.put("role",role);o.put("content",content);history.put(o);if(history.length()==1&&messages!=null)messages.removeAllViews();while(history.length()>40){JSONArray n=new JSONArray();for(int i=1;i<history.length();i++)n.put(history.get(i));history=n;}saveHistory();addBubble(role,content);if("assistant".equals(role)&&speakNextReply){speakNextReply=false;if(tts!=null)tts.speak(content,TextToSpeech.QUEUE_FLUSH,null,"vayris_voice_reply");}scroll.post(()->scroll.fullScroll(View.FOCUS_DOWN));}catch(Exception ignored){}}
  void saveHistory(){prefs.edit().putString("history",history.toString()).apply();}
  void loadHistory(){try{history=new JSONArray(prefs.getString("history","[]"));}catch(Exception e){history=new JSONArray();}}
- void sendMessage(){if(busy)return;String pending=input.getText().toString().trim();if(pending.isEmpty())return;input.setText("");((InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(input.getWindowToken(),0);addMessage("user",pending);busy=true;showThinking();uiHandler.postDelayed(()->{removeThinking();processMessage(pending);busy=false;},260);}\n void processMessage(String s){if(s.isEmpty())return;input.setText("");((InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(input.getWindowToken(),0);addMessage("user",s);if(switchModeCommand(s))return;String q=normalizeArabic(s);if(handleComposeMessage(s,q))return;
+ void sendMessage(){if(busy)return;String pending=input.getText().toString().trim();if(pending.isEmpty())return;input.setText("");((InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(input.getWindowToken(),0);addMessage("user",pending);busy=true;showThinking();uiHandler.postDelayed(()->{removeThinking();processMessage(pending);busy=false;},260);}\n void processMessage(String s){if(s.isEmpty())return;input.setText("");((InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(input.getWindowToken(),0);addMessage("user",s);if(switchModeCommand(s))return;String q=normalizeArabic(s);if(handleAccessibilityCommand(s,q))return;if(handleComposeMessage(s,q))return;
   if(q.equals("مساعده")||q.equals("help")||q.contains("الاوامر")||q.contains("تقدر تعمل ايه")){addMessage("assistant",offlineReply("help"));return;}
   if(q.contains("وقف الاستماع")||q.contains("اقفل الصوت")||q.contains("اسكت يا فايرس")||q.contains("بطل تسمع")){stopVoice();addMessage("assistant","تمام، وقفت الاستماع الصوتي.");return;}
   if(q.contains("ابدأ الاستماع")||q.contains("شغل الصوت")||q.contains("اسمعني")||q.contains("ابدأ يا فايرس")){requestVoice();addMessage("assistant","شغّلت خدمة الاستماع.");return;}
@@ -114,6 +114,23 @@ public class MainActivity extends Activity {
   }
   if(activeMode.equals("INTERNET")){openWebSearch(s);return;}
   addMessage("assistant","مش واضح لي قصدك من الأمر ده. ممكن تقول اسم التطبيق أو توصف اللي عايزني أعمله؟");
+ }
+ boolean handleAccessibilityCommand(String raw,String q){
+  if(q.equals("ارجع")||q.equals("رجوع")||q.equals("ارجع للخلف")){return dispatchAccess("BACK","");}
+  if(q.equals("روح للشاشه الرئيسيه")||q.equals("افتح الشاشه الرئيسيه")){return dispatchAccess("HOME","");}
+  if(q.contains("اسحب لفوق")||q.contains("مرر لفوق"))return dispatchAccess("UP","");
+  if(q.contains("اسحب لتحت")||q.contains("مرر لتحت"))return dispatchAccess("DOWN","");
+  java.util.regex.Matcher tap=java.util.regex.Pattern.compile("(?:اضغط على|دوس على|اختار|اختارلي)\\s+(.+)$").matcher(q);
+  if(tap.find())return dispatchAccess("CLICK",tap.group(1).trim());
+  java.util.regex.Matcher type=java.util.regex.Pattern.compile("(?:اكتب في التطبيق|اكتب في الخانه|اكتب)\\s+(.+)$").matcher(raw);
+  if(type.find()&&(q.contains("في التطبيق")||q.contains("في الخانه")))return dispatchAccess("TYPE",type.group(1).trim());
+  return false;
+ }
+ boolean dispatchAccess(String action,String value){
+  if(VayrisAccessibilityService.instance==null){new AlertDialog.Builder(this).setTitle("تفعيل التحكم بالتطبيقات").setMessage("فعّل خدمة إمكانية الوصول الخاصة بفايرس من إعدادات أندرويد. الخدمة تستخدم فقط لتنفيذ أوامرك مثل الضغط والكتابة والتنقل داخل الشاشة.").setNegativeButton("لاحقاً",null).setPositiveButton("فتح الإعدادات",(d,w)->startActivity(new Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS))).show();return true;}
+  boolean ok=VayrisAccessibilityService.instance.execute(action,value);
+  addMessage("assistant",ok?"نفذت الأمر على الشاشة الحالية.":"مش قادر أنفذ الأمر ده على الشاشة الحالية. اتأكد إن العنصر ظاهر ومتاح للتحكم.");
+  return true;
  }
  boolean handleComposeMessage(String raw,String q){
   if(!(q.contains("واتس")||q.contains("واتساب")||q.contains("رسائل")||q.contains("مسجات")))return false;
