@@ -1,7 +1,6 @@
 package com.vayris.assistant;
 
 import android.content.BroadcastReceiver;
-import android.content.ContentResolver;
 import android.content.Context;
 import android.content.Intent;
 import android.database.Cursor;
@@ -9,6 +8,8 @@ import android.net.Uri;
 import android.provider.ContactsContract;
 import android.telephony.TelephonyManager;
 import android.speech.tts.TextToSpeech;
+import android.os.Handler;
+import android.os.Looper;
 import java.util.Locale;
 
 public class IncomingCallReceiver extends BroadcastReceiver {
@@ -16,21 +17,20 @@ public class IncomingCallReceiver extends BroadcastReceiver {
     @Override public void onReceive(Context context, Intent intent) {
         if (intent == null || !TelephonyManager.ACTION_PHONE_STATE_CHANGED.equals(intent.getAction())) return;
         String state = intent.getStringExtra(TelephonyManager.EXTRA_STATE);
-        if (TelephonyManager.EXTRA_STATE_IDLE.equals(state) || TelephonyManager.EXTRA_STATE_OFFHOOK.equals(state)) {
-            announced = false;
-            return;
-        }
+        if (TelephonyManager.EXTRA_STATE_IDLE.equals(state) || TelephonyManager.EXTRA_STATE_OFFHOOK.equals(state)) { announced = false; return; }
         if (!TelephonyManager.EXTRA_STATE_RINGING.equals(state) || announced) return;
         announced = true;
         String number = intent.getStringExtra(TelephonyManager.EXTRA_INCOMING_NUMBER);
         String caller = lookupName(context, number);
-        final String message = caller != null ? "مكالمة واردة من " + caller : (number != null && !number.trim().isEmpty() ? "مكالمة واردة من الرقم " + number : "في مكالمة واردة");
+        String message = caller != null ? "مكالمة واردة من " + caller : (number != null && !number.trim().isEmpty() ? "مكالمة واردة من الرقم " + number : "في مكالمة واردة");
         final PendingResult pending = goAsync();
-        TextToSpeech speech = new TextToSpeech(context.getApplicationContext(), result -> {
+        final TextToSpeech[] holder = new TextToSpeech[1];
+        holder[0] = new TextToSpeech(context.getApplicationContext(), result -> {
             if (result == TextToSpeech.SUCCESS) {
-                speechLangPlaceholder(context, message);
-            }
-            pending.finish();
+                holder[0].setLanguage(new Locale("ar"));
+                holder[0].speak(message, TextToSpeech.QUEUE_FLUSH, null, "vayris_incoming_call");
+                new Handler(Looper.getMainLooper()).postDelayed(() -> { if (holder[0] != null) holder[0].shutdown(); pending.finish(); }, 6500);
+            } else pending.finish();
         });
     }
     private static String lookupName(Context context, String number) {
@@ -42,16 +42,5 @@ public class IncomingCallReceiver extends BroadcastReceiver {
             if (cursor != null && cursor.moveToFirst()) return cursor.getString(0);
         } catch (Exception ignored) {} finally { if (cursor != null) cursor.close(); }
         return null;
-    }
-    private static void speechLangPlaceholder(Context context, String message) {
-        // Implemented through a fresh TTS instance to keep this receiver independent of the activity lifecycle.
-        TextToSpeech tts = new TextToSpeech(context.getApplicationContext(), status -> {
-            if (status == TextToSpeech.SUCCESS) {
-                ttsSetAndSpeak(context, message);
-            }
-        });
-    }
-    private static void ttsSetAndSpeak(Context context, String message) {
-        // The callback-created instance is deliberately short lived; Android owns its speech queue.
     }
 }
