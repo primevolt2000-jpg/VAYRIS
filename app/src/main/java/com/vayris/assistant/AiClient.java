@@ -1,6 +1,5 @@
 package com.vayris.assistant;
 import android.content.Context;
-import android.content.SharedPreferences;
 import android.security.keystore.KeyGenParameterSpec;
 import android.security.keystore.KeyProperties;
 import android.util.Base64;
@@ -36,14 +35,17 @@ public final class AiClient {
   }catch(Exception e){return null;}
  }
  public static void clearToken(Context c){c.getSharedPreferences(PREFS,0).edit().remove(TOKEN).apply();}
- public static void send(Context c,JSONArray history,Callback cb){
+ public static void send(Context c,JSONArray history,String mode,Callback cb){
   String token=getToken(c);if(token==null||token.isEmpty()){cb.done(null,"Add a Hugging Face token in AI Settings.");return;}
   new Thread(()->{HttpURLConnection h=null;try{
    h=(HttpURLConnection)new URL("https://router.huggingface.co/v1/chat/completions").openConnection();
    h.setRequestMethod("POST");h.setConnectTimeout(20000);h.setReadTimeout(60000);h.setDoOutput(true);
    h.setRequestProperty("Authorization","Bearer "+token);h.setRequestProperty("Content-Type","application/json; charset=utf-8");
-   JSONObject body=new JSONObject();body.put("model",MODEL);body.put("stream",false);body.put("max_tokens",420);body.put("temperature",0.75);
-   JSONArray msgs=new JSONArray();JSONObject sys=new JSONObject();sys.put("role","system");sys.put("content","You are VAYRIS, a clever personal AI with Tony Stark-inspired confidence, wit and light humor. Speak naturally in the user's language, especially Egyptian Arabic when they use Arabic. Be conversational, retain context from recent messages, ask concise clarifying questions, and never claim an action was completed unless confirmed. Ask permission before consequential actions.");
+   JSONObject body=new JSONObject();body.put("model",MODEL);body.put("stream",false);body.put("max_tokens",650);body.put("temperature",0.7);
+   String modeInstruction="";if("STUDY".equals(mode))modeInstruction=" Study mode: teach step by step, check understanding, use examples and short quizzes; do not simply dump answers when learning is the goal.";
+   if("DEVELOPER".equals(mode))modeInstruction=" Developer mode: act as a careful software engineer. Explain assumptions, provide runnable code when requested, identify risks and debugging steps.";
+   if("FOCUS".equals(mode))modeInstruction=" Focus mode: be concise, help choose one next action, break work into small achievable steps, avoid overwhelming lists.";
+   JSONArray msgs=new JSONArray();JSONObject sys=new JSONObject();sys.put("role","system");sys.put("content","You are VAYRIS, a clever personal AI with Tony Stark-inspired confidence, wit and light humor. Speak naturally in the user's language, especially Egyptian Arabic when they use Arabic. Be conversational, retain context from recent messages, ask concise clarifying questions, and never claim an action was completed unless confirmed. Ask permission before consequential actions."+modeInstruction);
    msgs.put(sys);for(int i=Math.max(0,history.length()-16);i<history.length();i++)msgs.put(history.getJSONObject(i));body.put("messages",msgs);
    try(OutputStream o=h.getOutputStream()){o.write(body.toString().getBytes(StandardCharsets.UTF_8));}
    int code=h.getResponseCode();InputStream in=code>=200&&code<300?h.getInputStream():h.getErrorStream();String raw=read(in);
