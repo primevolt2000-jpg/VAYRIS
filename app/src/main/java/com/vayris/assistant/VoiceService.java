@@ -39,6 +39,7 @@ public class VoiceService extends Service {
         if(i!=null&&"STOP".equals(i.getAction())){stopSelf();return START_NOT_STICKY;}
         startForeground(82,makeNotification("فايرس شغّال","جاري تجهيز الميكروفون والتعرف على الكلام",true,0));
         active=true;
+        broadcastStatus(true,"جاري تشغيل التعرف الصوتي.");
         if(Build.VERSION.SDK_INT>=23&&checkSelfPermission("android.permission.RECORD_AUDIO")!=android.content.pm.PackageManager.PERMISSION_GRANTED){stopForUnavailable("إذن الميكروفون غير متاح. افتح VAYRIS واسمح باستخدام الميكروفون.");return START_NOT_STICKY;}
         if(!SpeechRecognizer.isRecognitionAvailable(this)){
             stopForUnavailable("خدمة التعرف على الكلام غير متاحة على الجهاز. تقدر تستخدم الأوامر المكتوبة.");
@@ -51,6 +52,7 @@ public class VoiceService extends Service {
     private void stopForUnavailable(String message){
         active=false;
         getSharedPreferences("vayris_chat",0).edit().putBoolean("voice_active",false).apply();
+        broadcastStatus(false,message);
         if(!warnedUnavailable){warnedUnavailable=true;notifyUser(message);}
         stopSelf();
     }
@@ -77,7 +79,7 @@ public class VoiceService extends Service {
                 recognizer=SpeechRecognizer.createSpeechRecognizer(this);
             }
             recognizer.setRecognitionListener(new RecognitionListener(){
-                public void onReadyForSpeech(Bundle b){retryDelayMs=1200;lastReportedError=-1;NotificationManager nm=(NotificationManager)getSystemService(NOTIFICATION_SERVICE);if(nm!=null)nm.notify(82,makeNotification("فايرس بيسمعك","اتكلم بطبيعتك الآن",true,0));}
+                public void onReadyForSpeech(Bundle b){retryDelayMs=1200;lastReportedError=-1;broadcastStatus(true,"فايرس بيسمعك. اتكلم بطبيعتك.");NotificationManager nm=(NotificationManager)getSystemService(NOTIFICATION_SERVICE);if(nm!=null)nm.notify(82,makeNotification("فايرس بيسمعك","اتكلم بطبيعتك الآن",true,0));}
                 public void onBeginningOfSpeech(){}
                 public void onRmsChanged(float v){}
                 public void onBufferReceived(byte[] b){}
@@ -89,7 +91,7 @@ public class VoiceService extends Service {
                     }else if(e==SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED||e==SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE){
                         stopForUnavailable("لغة التعرف الصوتي غير متاحة في محرك أندرويد. نزّل حزمة العربية من إعدادات الصوت أو جرّب English.");
                     }else{
-                        if(lastReportedError!=e){lastReportedError=e;notifyUser(describeSpeechError(e));}
+                        if(lastReportedError!=e){lastReportedError=e;String message=describeSpeechError(e);broadcastStatus(true,message);notifyUser(message);}
                         scheduleListen();
                     }
                 }
@@ -128,6 +130,12 @@ public class VoiceService extends Service {
         try{startActivity(chat);}catch(Exception e){notifyUser("سمعت أمرك. افتح فايرس عشان أنفذه.");}
     }
 
+    private void broadcastStatus(boolean running,String message){
+        Intent status=new Intent("com.vayris.assistant.VOICE_STATUS");
+        status.setPackage(getPackageName());status.putExtra("active",running);status.putExtra("message",message);
+        sendBroadcast(status);
+    }
+
     private String describeSpeechError(int code){
         switch(code){
             case SpeechRecognizer.ERROR_AUDIO:return "فايرس لم يستطع الوصول إلى الميكروفون. اقفل أي تطبيق يستخدمه ثم جرّب مجددًا.";
@@ -149,6 +157,7 @@ public class VoiceService extends Service {
 
     @Override public void onDestroy(){
         active=false;
+        broadcastStatus(false,"");
         handler.removeCallbacksAndMessages(null);
         if(recognizer!=null){try{recognizer.cancel();recognizer.destroy();}catch(Exception ignored){}recognizer=null;}
         super.onDestroy();
