@@ -180,7 +180,8 @@ public class MainActivity extends Activity {
   boolean messaging=whatsapp||q.contains("رسائل")||q.contains("مسجات");
   if(!messaging||!(q.contains("اكتب")||q.contains("ابعت")||q.contains("ابعث")||q.contains("رساله")))return false;
   String clean=raw.replaceAll("(?i)افتح(لي)?\\s+(ال)?واتس(اب)?"," ").trim().replaceFirst("^و(?=اكتب|ابعت|ابعث)","");
-  java.util.regex.Matcher recipientOnly=java.util.regex.Pattern.compile("(?:اكتب|ابعت|ابعث|بعت)\\s+(?:رسالة|رساله)\\s+(?:ل|الى|إلى)\\s*(.+)$").matcher(clean);\n  if(recipientOnly.find()){pendingComposeContact=recipientOnly.group(1).trim();pendingComposeWhatsapp=whatsapp;addMessage("assistant","تمام. اكتب نص الرسالة اللي عايز تبعته لـ "+pendingComposeContact+".");return true;}\n  java.util.regex.Matcher first=java.util.regex.Pattern.compile("(?:اكتب|ابعت|ابعث|بعت)\\s+(?:رسالة\\s+|رساله\\s+)?(.+?)\\s+(?:ل|الى|إلى)\\s+(.+)$").matcher(clean);
+  java.util.regex.Matcher recipientOnly=java.util.regex.Pattern.compile("(?:اكتب|ابعت|ابعث|بعت)\\s+(?:رسالة|رساله)\\s+(?:ل|الى|إلى)\\s*(.+)$").matcher(clean);
+  if(recipientOnly.find()){pendingComposeContact=recipientOnly.group(1).trim();pendingComposeWhatsapp=whatsapp;addMessage("assistant","تمام. اكتب نص الرسالة اللي عايز تبعته لـ "+pendingComposeContact+".");return true;}\n  java.util.regex.Matcher first=java.util.regex.Pattern.compile("(?:اكتب|ابعت|ابعث|بعت)\\s+(?:رسالة\\s+|رساله\\s+)?(.+?)\\s+(?:ل|الى|إلى)\\s+(.+)$").matcher(clean);
   java.util.regex.Matcher second=java.util.regex.Pattern.compile("(?:اكتب|ابعت|ابعث|بعت)\\s+(?:رسالة|رساله)\\s+(?:ل|الى|إلى)\\s+([^:،]+)\\s*[:،]\\s*(.+)$").matcher(clean);
   String body=null,contact=null;
   if(second.find()){contact=second.group(1).trim();body=second.group(2).trim();}
