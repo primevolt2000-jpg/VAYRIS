@@ -68,7 +68,6 @@ public class MainActivity extends Activity {
   telemetry.setText("الرام  "+used+"/"+total+" ميجا     البطارية  "+(level<0?"--":level+"%")+"     الشبكة  "+(online?"متصل":"فاصل"));
  }catch(Exception e){if(telemetry!=null)telemetry.setText("SYSTEM CORE  •  READY");}}
  @Override protected void onResume(){super.onResume();if(telemetry!=null)updateTelemetry();}
- void renderModes(){modeBar.removeAllViews();for(String m:modes){Button b=button(m);b.setTextSize(10);b.setPadding(8,2,8,2);b.setBackgroundTintList(android.content.res.ColorStateList.valueOf(activeMode.equals(m)?Color.rgb(0,125,175):Color.rgb(24,42,58)));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-2,-2);lp.setMargins(3,2,3,2);modeBar.addView(b,lp);b.setOnClickListener(v->{activeMode=m;prefs.edit().putString("mode",m).apply();renderModes();updateModeStatus();});}}
  void updateModeStatus(){if(status!=null)status.setText("النظام شغّال  •  "+activeMode);}
  boolean switchModeCommand(String raw){
   String q=raw.toLowerCase(Locale.ROOT).replace("أ","ا").replace("إ","ا").replace("آ","ا").replace("ة","ه").trim();
