@@ -4,5 +4,5 @@ android {
     buildFeatures { buildConfig true }
     namespace 'com.vayris.assistant'
     compileSdk 35
-    defaultConfig { applicationId 'com.vayris.assistant'; minSdk 23; targetSdk 28; versionCode 141; versionName '1.4.1' }
+    defaultConfig { applicationId 'com.vayris.assistant'; minSdk 23; targetSdk 28; versionCode 142; versionName '1.4.2' }
 }
