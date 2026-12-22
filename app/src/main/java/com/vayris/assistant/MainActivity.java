@@ -369,7 +369,7 @@ void dialContact(String number,String name){try{startActivity(new Intent(Intent.
  void launchPreparedMessage(String contact,String number,String body,boolean whatsapp){
   String channel=whatsapp?"واتساب":"الرسائل النصية";
   addMessage("assistant","راجع قبل المتابعة. المستلم: "+contact+" — القناة: "+channel+" — نص الرسالة: "+body);
-  new AlertDialog.Builder(this).setTitle("تأكيد الرسالة قبل تجهيزها").setMessage("إلى: "+contact+"\\n\\n"+body+"\\n\\nهل تريد المتابعة؟").setNegativeButton("إلغاء",null).setPositiveButton("تأكيد والمتابعة",(dialog,which)->{
+  new AlertDialog.Builder(this).setTitle("تأكيد الرسالة قبل تجهيزها").setMessage("إلى: "+contact+"\n\n"+body+"\n\nهل تريد المتابعة؟").setNegativeButton("إلغاء",null).setPositiveButton("تأكيد والمتابعة",(dialog,which)->{
    try{if(whatsapp){String digits=PhoneNumberUtils.stripSeparators(number).replace("+","");if(digits.startsWith("01")&&digits.length()==11)digits="20"+digits.substring(1);String url="https://wa.me/"+digits+"?text="+URLEncoder.encode(body,"UTF-8");Intent i=new Intent(Intent.ACTION_VIEW,Uri.parse(url));i.setPackage("com.whatsapp");startActivity(i);addMessage("assistant","المحادثة اتفتحت والنص جاهز. اضغط إرسال داخل واتساب لإتمام الإرسال.");}
     else{Intent i=new Intent(Intent.ACTION_SENDTO,Uri.parse("smsto:"+Uri.encode(number)));i.putExtra("sms_body",body);startActivity(i);addMessage("assistant","الرسالة اتجهزت. راجعها واضغط إرسال في تطبيق الرسائل.");}
    }catch(Exception e){addMessage("assistant","ماقدرتش أفتح المحادثة. اتأكد إن التطبيق متثبت وجرب تاني.");}
