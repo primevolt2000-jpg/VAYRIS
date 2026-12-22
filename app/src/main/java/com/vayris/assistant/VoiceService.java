@@ -91,7 +91,7 @@ public class VoiceService extends Service {
                     }else if(e==SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED||e==SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE){
                         stopForUnavailable("لغة التعرف الصوتي غير متاحة في محرك أندرويد. نزّل حزمة العربية من إعدادات الصوت أو جرّب English.");
                     }else{
-                        if(lastReportedError!=e){lastReportedError=e;String message=describeSpeechError(e);broadcastStatus(true,message);notifyUser(message);}
+                        if(e!=SpeechRecognizer.ERROR_NO_MATCH&&e!=SpeechRecognizer.ERROR_SPEECH_TIMEOUT&&lastReportedError!=e){lastReportedError=e;String message=describeSpeechError(e);broadcastStatus(true,message);notifyUser(message);}
                         scheduleListen();
                     }
                 }
