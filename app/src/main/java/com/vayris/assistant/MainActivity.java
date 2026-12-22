@@ -20,6 +20,7 @@ public class MainActivity extends Activity {
  LinearLayout root,messages;EditText input;View voiceControl;ScrollView scroll;TextView status,modeStatus,telemetry,thinkingView;JSONArray history=new JSONArray();TextToSpeech tts;boolean busy=false,speakNextReply=false;Handler uiHandler=new Handler(Looper.getMainLooper());Runnable thinkingAnim;int thinkingFrame=0;
  final int REQ=7;int cyan=Color.rgb(0,205,255);SharedPreferences prefs;String activeMode="TONY";
  final String[] modes={"TONY","INTERNET","OFFLINE","STUDY","DEVELOPER","FOCUS"};
+ String pendingComposeContact=null;boolean pendingComposeWhatsapp=false;
  @Override public void onCreate(Bundle b){super.onCreate(b);getWindow().setStatusBarColor(Color.rgb(33,33,33));getWindow().setNavigationBarColor(Color.rgb(33,33,33));prefs=getSharedPreferences("vayris_chat",0);loadHistory();activeMode=prefs.getString("mode","TONY");if(!Arrays.asList(modes).contains(activeMode))activeMode="TONY";build();tts=new TextToSpeech(this,s->{if(s==TextToSpeech.SUCCESS)tts.setLanguage(new Locale("ar","EG"));});handleVoiceIntent(getIntent());requestCallPermissions();}
  TextView label(String s,int z,int c){TextView t=new TextView(this);t.setText(s);t.setTextColor(c);t.setTextSize(z);t.setPadding(16,13,16,13);return t;}
  void handleVoiceIntent(Intent intent){if(intent==null)return;String command=intent.getStringExtra("voice_command");if(command!=null&&!command.trim().isEmpty()&&input!=null){intent.removeExtra("voice_command");input.setText(command);speakNextReply=true;sendMessage();}}
