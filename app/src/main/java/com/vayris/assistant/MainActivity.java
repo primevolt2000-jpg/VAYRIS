@@ -44,7 +44,7 @@ public class MainActivity extends Activity {
  void updateModeStatus(){modeStatus.setText("MODE  •  "+activeMode+"     |     Say: فايرس وضع المطور");}
  boolean switchModeCommand(String raw){
   String q=raw.toLowerCase(Locale.ROOT).replace("أ","ا").replace("إ","ا").replace("آ","ا").trim();
-  if(!q.startsWith("فايرس")&&!q.startsWith("vayris"))return false;
+  if(!q.startsWith("فايرس")&&!q.startsWith("vayris")&&!q.startsWith("وضع ")&&!q.startsWith("مود "))return false;
   if(!(q.contains("وضع")||q.contains("مود")||q.contains("mode")))return false;
   String m=null;
   if(q.contains("توني")||q.contains("tony")||q.contains("عام"))m="TONY";
@@ -62,10 +62,10 @@ public class MainActivity extends Activity {
  void saveHistory(){prefs.edit().putString("history",history.toString()).apply();}
  void loadHistory(){try{history=new JSONArray(prefs.getString("history","[]"));}catch(Exception e){history=new JSONArray();}}
  void sendMessage(){if(busy)return;String s=input.getText().toString().trim();if(s.isEmpty())return;input.setText("");((InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(input.getWindowToken(),0);addMessage("user",s);if(switchModeCommand(s))return;
- if(activeMode.equals("INTERNET")){openWebSearch(s);return;}
+ if(activeMode.equals("INTERNET")&&(s.startsWith("ابحث ")||s.startsWith("search ")||s.startsWith("دور على "))) {openWebSearch(s.replaceFirst("(?i)^(ابحث|search|دور على)\\s*",""));return;}
  if(activeMode.equals("OFFLINE")){addMessage("assistant",offlineReply(s));return;}
  if(AiClient.getToken(this)==null){addMessage("assistant","I need an AI connection first. Open AI SETTINGS and add your Hugging Face token. Keep it private.");tokenDialog();return;}
- busy=true;status.setText("THINKING • "+activeMode);AiClient.send(this,history,activeMode,(answer,error)->runOnUiThread(()->{busy=false;if(error!=null){status.setText("AI CONNECTION ISSUE");addMessage("assistant","I couldn't reach the AI service: "+error+"\nNo paid fallback will be used.");}else{status.setText("AI READY • "+activeMode);addMessage("assistant",answer);if(tts!=null)tts.speak(answer,TextToSpeech.QUEUE_ADD,null,"vayris_reply");}}));}
+ busy=true;status.setText("THINKING • "+activeMode);AiClient.send(this,history,activeMode.equals("INTERNET")?"TONY":activeMode,(answer,error)->runOnUiThread(()->{busy=false;if(error!=null){status.setText("AI CONNECTION ISSUE");addMessage("assistant","I couldn't reach the AI service: "+error+"\nNo paid fallback will be used.");}else{status.setText("AI READY • "+activeMode);addMessage("assistant",answer);if(tts!=null)tts.speak(answer,TextToSpeech.QUEUE_ADD,null,"vayris_reply");}}));}
 
  void openWebSearch(String query){
   try{Intent i=new Intent(Intent.ACTION_WEB_SEARCH);i.putExtra("query",query);startActivity(i);}
