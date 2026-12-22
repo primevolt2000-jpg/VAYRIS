@@ -83,7 +83,7 @@ public class MainActivity extends Activity {
  void loadHistory(){try{history=new JSONArray(prefs.getString("history","[]"));}catch(Exception e){history=new JSONArray();}}
  void sendMessage(){if(busy)return;String s=input.getText().toString().trim();if(s.isEmpty())return;input.setText("");((InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(input.getWindowToken(),0);addMessage("user",s);if(switchModeCommand(s))return;String q=s.toLowerCase(Locale.ROOT).trim();
   if(q.equals("مساعدة")||q.equals("help")||q.contains("الأوامر")||q.contains("الاوامر")){addMessage("assistant",offlineReply("help"));return;}
-  if(activeMode.equals("INTERNET")&&(q.startsWith("ابحث ")||q.startsWith("search ")||q.startsWith("دور على "))){openWebSearch(s.replaceFirst("(?i)^(ابحث|search|دور على)\\\\s*",""));return;}
+  if(activeMode.equals("INTERNET")&&(q.startsWith("ابحث ")||q.startsWith("search ")||q.startsWith("دور على "))){openWebSearch(s.replaceFirst("(?i)^(ابحث|search|دور على)\\s*",""));return;}
   if(q.contains("افتح واتساب")||q.contains("شغل واتساب")){launchApp("com.whatsapp","واتساب");return;}
   if(q.contains("افتح يوتيوب")||q.contains("شغل يوتيوب")){launchApp("com.google.android.youtube","يوتيوب");return;}
   if(q.contains("افتح الخرائط")||q.contains("افتح خرائط")){launchApp("com.google.android.apps.maps","الخرائط");return;}
