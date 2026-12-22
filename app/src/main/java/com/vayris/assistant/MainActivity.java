@@ -318,13 +318,8 @@ public class MainActivity extends Activity {
 
 boolean handleMusicCommand(String raw,String q){
  String n=normalizeArabic(raw);
- String song=n.replaceFirst("^(?:(?:لو سمحت|من فضلك|ممكن|عايز|عاوز|عاوزه|عايزك|عاوزك|نفسي|ياريت|يا ريت)\\s+)*(?:اشغل(?:لي)?|شغل(?:لي|لنا)?|شغلي|تشغل(?:لي)?|اسمع(?:لي)?|سمعني|هات(?:لي)?|play)\\s+","")
-  .replaceFirst("^(?:اغنيه|الاغنيه|موسيقى|الموسيقى|تراك|song|track)\\s*","")
-  .replaceFirst("\\s+(?:على|في|من)\\s+(?:سبوتيفاي|spotify|المشغل|مشغل الموسيقى|الموبايل|التليفون)$","")
-  .replaceFirst("\\s+(?:لو سمحت|من فضلك)$","").trim();
- boolean musicIntent=n.matches(".*(?:اشغل|شغل|شغلي|شغللي|تشغل|اسمع|سمعني|هاتلي|هات|play).*")||
-  n.contains("اغنيه")||n.contains("موسيقى")||n.contains("تراك");
- if(!musicIntent)return false;
+ if(!MusicCommandParser.isMusicIntent(raw))return false;
+ String song=MusicCommandParser.extractSongQuery(raw);
  if(song.isEmpty()||song.equals(n)){
   addMessage("assistant","عايز تشغّل إيه؟ قول اسم الأغنية أو المطرب.");
   return true;
