@@ -22,7 +22,7 @@ public class MainActivity extends Activity {
  LinearLayout root,messages;EditText input;View voiceControl,voiceBubble;ScrollView scroll;TextView status,modeStatus,telemetry,thinkingView,brandTitle;FrameLayout pageHost;TextView navHome,navChat,navSettings;String currentTab="home";JSONArray history=new JSONArray();TextToSpeech tts;boolean busy=false,speakNextReply=false;Handler uiHandler=new Handler(Looper.getMainLooper());Runnable thinkingAnim;int thinkingFrame=0;
  final int REQ=7;int cyan=Color.rgb(0,205,255);SharedPreferences prefs;String activeMode="TONY";
  final String[] modes={"TONY","INTERNET","OFFLINE","STUDY","DEVELOPER","FOCUS"};
- String pendingComposeContact=null;boolean pendingComposeWhatsapp=false;String pendingMusicQuery=null;
+ String pendingComposeContact=null;boolean pendingComposeWhatsapp=false;String pendingMusicQuery=null;String pendingCallNumber=null,pendingCallName=null,pendingConfirmContact=null,pendingConfirmNumber=null,pendingConfirmBody=null;boolean pendingConfirmWhatsapp=false;AlertDialog pendingActionDialog=null;
  boolean voiceStatusRegistered=false;
  BroadcastReceiver voiceStatusReceiver=new BroadcastReceiver(){@Override public void onReceive(Context context,Intent intent){
   boolean running=intent.getBooleanExtra("active",false);String message=intent.getStringExtra("message");
@@ -225,7 +225,7 @@ public class MainActivity extends Activity {
  void saveHistory(){if(prefs.getBoolean("history_enabled",true))prefs.edit().putString("history",history.toString()).apply();else prefs.edit().remove("history").apply();}
  void loadHistory(){if(!prefs.getBoolean("history_enabled",true)){history=new JSONArray();return;}try{history=new JSONArray(prefs.getString("history","[]"));}catch(Exception e){history=new JSONArray();}}
  void sendMessage(){if(busy)return;String pending=input.getText().toString().trim();if(pending.isEmpty())return;input.setText("");((InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(input.getWindowToken(),0);addMessage("user",pending);busy=true;showThinking();uiHandler.postDelayed(()->{removeThinking();processMessage(pending);busy=false;},520);}
- void processMessage(String s){if(s.isEmpty())return;s=cleanCommand(s);if(pendingComposeContact!=null){String who=pendingComposeContact;boolean wa=pendingComposeWhatsapp;pendingComposeContact=null;pendingComposeWhatsapp=false;openMessageForContact(who,s,wa);return;}if(switchModeCommand(s))return;String q=normalizeArabic(s);if(q.contains("فعل التحكم بالتطبيقات")||q.contains("اعدادات التحكم بالتطبيقات")){startActivity(new Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS));addMessage("assistant","فتحت إعدادات إمكانية الوصول. اختار VAYRIS وفعّل الخدمة.");return;}if(handleAccessibilityCommand(s,q))return;if(handleMusicCommand(s,q))return;if(handleCallCommand(s,q))return;if(handleComposeMessage(s,q))return;
+ void processMessage(String s){if(s.isEmpty())return;s=cleanCommand(s);if(pendingComposeContact!=null){String who=pendingComposeContact;boolean wa=pendingComposeWhatsapp;pendingComposeContact=null;pendingComposeWhatsapp=false;openMessageForContact(who,s,wa);return;}if(pendingCallNumber!=null||pendingConfirmBody!=null){String decision=normalizeArabic(s);if(decision.matches("(اكد|موافق|تمام|نفذ|نفذي|ابدا|ايوه|اه|yes|confirm|نفذ الامر)")){confirmPendingAction();return;}if(decision.matches("(الغاء|الغي|لا|مش موافق|وقف|cancel|no)")){cancelPendingAction();return;}addMessage("assistant","مستني تأكيدك على الإجراء الحالي. قول «أكد» للتأكيد أو «إلغاء» للإلغاء.");return;}if(switchModeCommand(s))return;String q=normalizeArabic(s);if(q.contains("فعل التحكم بالتطبيقات")||q.contains("اعدادات التحكم بالتطبيقات")){startActivity(new Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS));addMessage("assistant","فتحت إعدادات إمكانية الوصول. اختار VAYRIS وفعّل الخدمة.");return;}if(handleAccessibilityCommand(s,q))return;if(handleMusicCommand(s,q))return;if(handleCallCommand(s,q))return;if(handleComposeMessage(s,q))return;
   if(q.equals("مساعده")||q.equals("help")||q.contains("الاوامر")||q.contains("تقدر تعمل ايه")){switchTab("settings");showSettingDetail("commands");return;}
   if(q.contains("وقف الاستماع")||q.contains("اقفل الصوت")||q.contains("اسكت يا فايرس")||q.contains("بطل تسمع")){stopVoice();addMessage("assistant","تمام، وقفت الاستماع الصوتي.");return;}
   if(q.contains("ابدأ الاستماع")||q.contains("شغل الصوت")||q.contains("اسمعني")||q.contains("ابدأ يا فايرس")){requestVoice();addMessage("assistant","شغّلت خدمة الاستماع.");return;}
@@ -349,7 +349,31 @@ int editDistance(String a,String b){
  return d[a.length()][b.length()];
 }
 void dialNamedContact(String name){ArrayList<String[]> found=findContactMatches(name);if(found.size()==1)dialContact(found.get(0)[0],found.get(0)[1]);else if(found.size()>1){String[] choices=new String[found.size()];for(int i=0;i<found.size();i++)choices[i]=found.get(i)[1]+" — "+found.get(i)[0];new AlertDialog.Builder(this).setTitle("اختار رقم "+name).setItems(choices,(d,i)->dialContact(found.get(i)[0],found.get(i)[1])).setNegativeButton("إلغاء",null).show();}else addMessage("assistant","جهة الاتصال دي مفيش لها رقم مطابق.");}
-void dialContact(String number,String name){try{startActivity(new Intent(Intent.ACTION_DIAL,Uri.parse("tel:"+Uri.encode(number))));addMessage("assistant","جهزت الاتصال بـ "+name+" راجع الرقم واضغط اتصال.");}catch(Exception e){addMessage("assistant","مش قادر أفتح شاشة الاتصال دلوقتي.");}}
+void dialContact(String number,String name){
+ pendingCallNumber=number;pendingCallName=name;
+ addMessage("assistant","هتتصل بـ "+name+". قول «أكد» أو اضغط تأكيد لبدء المكالمة، أو قول «إلغاء».");
+ pendingActionDialog=new AlertDialog.Builder(this).setTitle("تأكيد المكالمة").setMessage("هل تريد الاتصال بـ "+name+"؟\\n"+number).setNegativeButton("إلغاء",(d,w)->cancelPendingAction()).setPositiveButton("تأكيد",(d,w)->confirmPendingAction()).create();pendingActionDialog.show();
+}
+void confirmPendingAction(){
+ if(pendingActionDialog!=null){try{pendingActionDialog.dismiss();}catch(Exception ignored){}pendingActionDialog=null;}
+ if(pendingCallNumber!=null){confirmPendingCall();return;}
+ if(pendingConfirmBody!=null){openPendingMessage();}
+}
+void cancelPendingAction(){
+ if(pendingActionDialog!=null){try{pendingActionDialog.dismiss();}catch(Exception ignored){}pendingActionDialog=null;}
+ pendingCallNumber=null;pendingCallName=null;pendingConfirmContact=null;pendingConfirmNumber=null;pendingConfirmBody=null;pendingConfirmWhatsapp=false;
+ addMessage("assistant","تم إلغاء الإجراء. مش هيتبعت شيء ومش هتبدأ مكالمة.");
+}
+void confirmPendingCall(){
+ if(pendingCallNumber==null)return;
+ if(Build.VERSION.SDK_INT>=23&&checkSelfPermission(Manifest.permission.CALL_PHONE)!=PackageManager.PERMISSION_GRANTED){requestPermissions(new String[]{Manifest.permission.CALL_PHONE},96);addMessage("assistant","اسمح بإذن الاتصال من أندرويد لإكمال المكالمة بعد تأكيدك.");return;}
+ placePendingCall();
+}
+void placePendingCall(){
+ String number=pendingCallNumber,name=pendingCallName;pendingCallNumber=null;pendingCallName=null;
+ try{startActivity(new Intent(Intent.ACTION_CALL,Uri.parse("tel:"+Uri.encode(number))));addMessage("assistant","بدأت الاتصال بـ "+name+".");}
+ catch(Exception e){addMessage("assistant","أندرويد منع بدء المكالمة. افتح شاشة الاتصال يدويًا أو راجع إذن الهاتف.");}
+}
  boolean handleComposeMessage(String raw,String q){
   boolean whatsapp=q.contains("واتس")||q.contains("واتساب");
   boolean messageVerb=q.contains("ابعت")||q.contains("ابعث")||q.contains("بعت")||q.contains("اكتب")||q.contains("جهز")||q.contains("راسل")||q.contains("ابعتي")||q.contains("ابعتلي")||q.contains("ابعثلي")||q.contains("بعتلي")||q.contains("اكتبلي")||q.contains("جهزلي")||q.contains("قول ل")||q.contains("بلغ")||q.contains("وصّل ل");
@@ -378,13 +402,16 @@ void dialContact(String number,String name){try{startActivity(new Intent(Intent.
   String[] selected=matches.get(0);prefs.edit().putString("contact_alias_"+normalizeArabic(contact),selected[1]).apply();launchPreparedMessage(selected[1],selected[0],body,whatsapp);
  }
  void launchPreparedMessage(String contact,String number,String body,boolean whatsapp){
-  String channel=whatsapp?"واتساب":"الرسائل النصية";
-  addMessage("assistant","راجع قبل المتابعة. المستلم: "+contact+" — القناة: "+channel+" — نص الرسالة: "+body);
-  new AlertDialog.Builder(this).setTitle("تأكيد الرسالة قبل تجهيزها").setMessage("إلى: "+contact+"\n\n"+body+"\n\nهل تريد المتابعة؟").setNegativeButton("إلغاء",null).setPositiveButton("تأكيد والمتابعة",(dialog,which)->{
-   try{if(whatsapp){String digits=PhoneNumberUtils.stripSeparators(number).replace("+","");if(digits.startsWith("01")&&digits.length()==11)digits="20"+digits.substring(1);String url="https://wa.me/"+digits+"?text="+URLEncoder.encode(body,"UTF-8");Intent i=new Intent(Intent.ACTION_VIEW,Uri.parse(url));i.setPackage("com.whatsapp");startActivity(i);addMessage("assistant","المحادثة اتفتحت والنص جاهز. اضغط إرسال داخل واتساب لإتمام الإرسال.");}
-    else{Intent i=new Intent(Intent.ACTION_SENDTO,Uri.parse("smsto:"+Uri.encode(number)));i.putExtra("sms_body",body);startActivity(i);addMessage("assistant","الرسالة اتجهزت. راجعها واضغط إرسال في تطبيق الرسائل.");}
-   }catch(Exception e){addMessage("assistant","ماقدرتش أفتح المحادثة. اتأكد إن التطبيق متثبت وجرب تاني.");}
-  }).show();
+  pendingConfirmContact=contact;pendingConfirmNumber=number;pendingConfirmBody=body;pendingConfirmWhatsapp=whatsapp;
+  addMessage("assistant","راجع الرسالة قبل المتابعة. المستلم: "+contact+" — القناة: "+(whatsapp?"واتساب":"الرسائل النصية")+" — النص: "+body+". قول «أكد» أو «إلغاء».");
+  pendingActionDialog=new AlertDialog.Builder(this).setTitle("تأكيد الرسالة").setMessage("إلى: "+contact+"\\n\\n"+body+"\\n\\nهل تريد المتابعة؟").setNegativeButton("إلغاء",(dialog,which)->cancelPendingAction()).setPositiveButton("تأكيد",(dialog,which)->confirmPendingAction()).create();pendingActionDialog.show();
+ }
+ void openPendingMessage(){
+  String contact=pendingConfirmContact,number=pendingConfirmNumber,body=pendingConfirmBody;boolean whatsapp=pendingConfirmWhatsapp;
+  pendingConfirmContact=null;pendingConfirmNumber=null;pendingConfirmBody=null;pendingConfirmWhatsapp=false;
+  try{if(whatsapp){String digits=PhoneNumberUtils.stripSeparators(number).replace("+","");if(digits.startsWith("01")&&digits.length()==11)digits="20"+digits.substring(1);String url="https://wa.me/"+digits+"?text="+URLEncoder.encode(body,"UTF-8");Intent i=new Intent(Intent.ACTION_VIEW,Uri.parse(url));i.setPackage("com.whatsapp");startActivity(i);addMessage("assistant","المحادثة اتفتحت والنص جاهز. اضغط إرسال داخل واتساب لإتمام الإرسال.");}
+   else{Intent i=new Intent(Intent.ACTION_SENDTO,Uri.parse("smsto:"+Uri.encode(number)));i.putExtra("sms_body",body);startActivity(i);addMessage("assistant","الرسالة اتجهزت. راجعها واضغط إرسال في تطبيق الرسائل.");}
+  }catch(Exception e){addMessage("assistant","ماقدرتش أفتح المحادثة. اتأكد إن التطبيق متثبت وجرب تاني.");}
  }
  String cleanCommand(String s){String q=s.trim().replaceAll("^[،,.!؟\\s]+|[،,.!؟\\s]+$","");q=q.replaceFirst("(?i)^(يا\\s+)?(?:فايرس|vayris)[،,:\\s]+","");String n=normalizeArabic(q);String[] fillers={"ممكن ","لو سمحت ","من فضلك ","عايز ","عاوز ","عاوزه ","نفسي ","يا ريت ","تقدر ","ينفع ","عايزك ","لو تقدر ","محتاج ","محتاجك ","ينفعلي "};boolean changed=true;while(changed){changed=false;for(String f:fillers)if(n.startsWith(normalizeArabic(f))){n=n.substring(normalizeArabic(f).length()).trim();changed=true;break;}}return n;}
  String normalizeArabic(String s){return s.toLowerCase(Locale.ROOT).replace("أ","ا").replace("إ","ا").replace("آ","ا").replace("ة","ه").replace("ى","ي").replaceAll("[ًٌٍَُِّْـ]","").replaceAll("[^\\p{L}\\p{N} ]"," ").replaceAll("\\s+"," ").trim();}
@@ -437,6 +464,6 @@ void openWebSearch(String query){
  void requestVoice(){if(checkSelfPermission(Manifest.permission.RECORD_AUDIO)!=PackageManager.PERMISSION_GRANTED)requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO},REQ);else startVoice();}
  void startVoice(){if(voiceBubble!=null)voiceBubble.setVisibility(View.VISIBLE);Intent i=new Intent(this,VoiceService.class);i.setAction("START");try{if(Build.VERSION.SDK_INT>=26)startForegroundService(i);else startService(i);prefs.edit().putBoolean("voice_active",true).apply();if(voiceControl!=null)voiceControl.invalidate();Toast.makeText(this,"جاري تشغيل الاستماع الصوتي…",Toast.LENGTH_SHORT).show();}catch(Exception e){prefs.edit().putBoolean("voice_active",false).apply();addMessage("assistant","مش قادر أشغّل الاستماع دلوقتي. افتح صلاحية الميكروفون وجرب تاني.");}}
  void stopVoice(){if(voiceBubble!=null)voiceBubble.setVisibility(View.GONE);stopService(new Intent(this,VoiceService.class));prefs.edit().putBoolean("voice_active",false).apply();if(voiceControl!=null)voiceControl.invalidate();}
- @Override public void onRequestPermissionsResult(int r,String[] p,int[] g){super.onRequestPermissionsResult(r,p,g);if(r==REQ&&g.length>0&&g[0]==PackageManager.PERMISSION_GRANTED)startVoice();else if(r==95){String song=pendingMusicQuery;pendingMusicQuery=null;if(g.length>0&&g[0]==PackageManager.PERMISSION_GRANTED&&song!=null)searchLocalMusic(song);else addMessage("assistant","إذن ملفات الصوت مرفوض، مش هقدر أبحث في الأغاني المحلية.");}else if(r==91){boolean granted=checkSelfPermission(Manifest.permission.READ_PHONE_STATE)==PackageManager.PERMISSION_GRANTED&&checkSelfPermission(Manifest.permission.READ_CONTACTS)==PackageManager.PERMISSION_GRANTED;prefs.edit().putBoolean("announce_calls",granted).apply();Toast.makeText(this,granted?"تم تفعيل إعلان المكالمات.":"لم يتم منح صلاحيات إعلان المكالمات.",Toast.LENGTH_SHORT).show();if("settings".equals(currentTab))showSettingDetail("calls");}}
+ @Override public void onRequestPermissionsResult(int r,String[] p,int[] g){super.onRequestPermissionsResult(r,p,g);if(r==REQ&&g.length>0&&g[0]==PackageManager.PERMISSION_GRANTED)startVoice();else if(r==96){if(g.length>0&&g[0]==PackageManager.PERMISSION_GRANTED)placePendingCall();else{pendingCallNumber=null;pendingCallName=null;addMessage("assistant","إذن الاتصال مرفوض، فالمكالمة لم تبدأ.");}}else if(r==95){String song=pendingMusicQuery;pendingMusicQuery=null;if(g.length>0&&g[0]==PackageManager.PERMISSION_GRANTED&&song!=null)searchLocalMusic(song);else addMessage("assistant","إذن ملفات الصوت مرفوض، مش هقدر أبحث في الأغاني المحلية.");}else if(r==91){boolean granted=checkSelfPermission(Manifest.permission.READ_PHONE_STATE)==PackageManager.PERMISSION_GRANTED&&checkSelfPermission(Manifest.permission.READ_CONTACTS)==PackageManager.PERMISSION_GRANTED;prefs.edit().putBoolean("announce_calls",granted).apply();Toast.makeText(this,granted?"تم تفعيل إعلان المكالمات.":"لم يتم منح صلاحيات إعلان المكالمات.",Toast.LENGTH_SHORT).show();if("settings".equals(currentTab))showSettingDetail("calls");}}
  @Override protected void onDestroy(){if(voiceStatusRegistered){try{unregisterReceiver(voiceStatusReceiver);}catch(Exception ignored){}}if(tts!=null)tts.shutdown();super.onDestroy();}
 }
