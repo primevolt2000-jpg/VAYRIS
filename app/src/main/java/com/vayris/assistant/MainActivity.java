@@ -86,7 +86,7 @@ public class MainActivity extends Activity {
   input.setOnEditorActionListener((v,action,event)->{if(action==android.view.inputmethod.EditorInfo.IME_ACTION_SEND){sendMessage();return true;}return false;});
  }
  void buildSettingsPage(){
-  ScrollView sc=new ScrollView(this);sc.setFillViewport(true);sc.setVerticalScrollBarEnabled(false);LinearLayout body=new LinearLayout(this);body.setOrientation(1);body.setPadding((int)dp(18),(int)dp(18),(int)dp(18),(int)dp(24));sc.addView(body);pageHost.addView(sc);
+  pageHost.removeAllViews();ScrollView sc=new ScrollView(this);sc.setFillViewport(true);sc.setVerticalScrollBarEnabled(false);LinearLayout body=new LinearLayout(this);body.setOrientation(1);body.setPadding((int)dp(18),(int)dp(18),(int)dp(18),(int)dp(24));sc.addView(body);pageHost.addView(sc);
   TextView title=label("الإعدادات",25,Color.WHITE);title.setTypeface(Typeface.DEFAULT_BOLD);title.setPadding((int)dp(4),0,0,(int)dp(4));body.addView(title);
   TextView desc=label("تحكّم في تجربة VAYRIS من مكان واحد.",12,Color.rgb(137,160,187));desc.setPadding((int)dp(4),0,0,(int)dp(17));body.addView(desc);
   addSettingCard(body,"◉","الحساب","البريد وتسجيل الدخول","account");addSettingCard(body,"Aa","التخصيص","اسم المساعد وطريقة التعامل","personal");
@@ -257,7 +257,7 @@ boolean handleCallCommand(String raw,String q){
  String target=q.replaceFirst("^(?:عايز|عاوز|عاوزه|نفسي|ممكن|لو سمحت|من فضلك)\\s+","").trim();
  java.util.regex.Matcher m=java.util.regex.Pattern.compile("^(?:اتصل|تتصل|اتكلم|تكلم|كلم|اكلم|كلمني|رن|ترن|ارن|اعمل مكالمه|اعمل اتصال)(?:لي|ني)?\\s*(.*)$").matcher(target);
  if(!m.find())return false;
- String who=m.group(1).trim().replaceFirst("^(?:ب|على|علي|ل|مع)\\s*","").trim();
+ String who=m.group(1).trim().replaceFirst("^(?:ب|على|علي|ل|مع)\\s*","").replaceFirst("\\s+(?:دلوقتي|حالا|حالاً|الان|بسرعه)$","").trim();
  if(who.isEmpty()){addMessage("assistant","أتصل بمين؟ قول الاسم أو اللقب.");return true;}
  if(checkSelfPermission(Manifest.permission.READ_CONTACTS)!=PackageManager.PERMISSION_GRANTED){addMessage("assistant","محتاج إذن جهات الاتصال عشان أحدد الشخص. وافق وكرر الأمر.");requestPermissions(new String[]{Manifest.permission.READ_CONTACTS},93);return true;}
  String aliasKey="contact_alias_"+normalizeArabic(who);String saved=prefs.getString(aliasKey,null);if(saved!=null&&!saved.isEmpty())who=saved;
@@ -280,14 +280,14 @@ void dialNamedContact(String name){ArrayList<String> nums=new ArrayList<>();andr
 void dialContact(String number,String name){try{startActivity(new Intent(Intent.ACTION_DIAL,Uri.parse("tel:"+Uri.encode(number))));addMessage("assistant","فتحت شاشة الاتصال بـ "+name+". راجع الرقم واضغط اتصال بنفسك.");}catch(Exception e){addMessage("assistant","مش قادر أفتح شاشة الاتصال دلوقتي.");}}
  boolean handleComposeMessage(String raw,String q){
   boolean whatsapp=q.contains("واتس")||q.contains("واتساب");
-  boolean messageVerb=q.contains("ابعت")||q.contains("ابعث")||q.contains("بعت")||q.contains("اكتب")||q.contains("جهز")||q.contains("راسل")||q.contains("ابعتي")||q.contains("ابعتلي")||q.contains("ابعثلي")||q.contains("بعتلي")||q.contains("اكتبلي")||q.contains("جهزلي")||q.contains("قول ل")||q.contains("بلغ");
+  boolean messageVerb=q.contains("ابعت")||q.contains("ابعث")||q.contains("بعت")||q.contains("اكتب")||q.contains("جهز")||q.contains("راسل")||q.contains("ابعتي")||q.contains("ابعتلي")||q.contains("ابعثلي")||q.contains("بعتلي")||q.contains("اكتبلي")||q.contains("جهزلي")||q.contains("قول ل")||q.contains("بلغ")||q.contains("وصّل ل");
   boolean messaging=whatsapp||q.contains("رسائل")||q.contains("مسجات")||q.contains("رساله")||(messageVerb&&(q.contains(" ل")||q.contains(" الي")||q.contains(" الى")));
   if(!messaging||!messageVerb)return false;
   String clean=raw.replaceAll("(?i)افتح(لي)?\\s+(ال)?واتس(اب)?"," ").trim().replaceFirst("^و(?=اكتب|ابعت|ابعث|بعت|جهز)","");
-  java.util.regex.Matcher first=java.util.regex.Pattern.compile("(?:اكتب|ابعت|ابعث|بعت|جهز|راسل)\\s+(?:رسالة\\s+|رساله\\s+)?(.+?)\\s+(?:ل|الى|إلى)\\s*(.+)$").matcher(clean);
+  java.util.regex.Matcher first=java.util.regex.Pattern.compile("(?:اكتب|اكتبلي|ابعت|ابعتلي|ابعث|ابعثلي|بعت|بعتلي|جهز|جهزلي|راسل|بلغ|قول)\\s+(?:رسالة\\s+|رساله\\s+)?(.+?)\\s+(?:ل|الى|إلى)\\s*(.+)$").matcher(clean);
   java.util.regex.Matcher second=java.util.regex.Pattern.compile("(?:اكتب|ابعت|ابعث|بعت|جهز|راسل)\\s+(?:رسالة|رساله)\\s+(?:ل|الى|إلى)\\s*([^:،]+)\\s*[:،]\\s*(.+)$").matcher(clean);
   java.util.regex.Matcher recipientColon=java.util.regex.Pattern.compile("(?:اكتب|ابعت|ابعث|بعت|جهز|راسل)\\s+(?:رسالة\\s*)?(?:ل|الى|إلى)\\s*([^:،]+)\\s*[:،]\\s*(.+)$").matcher(clean);
-  java.util.regex.Matcher recipientFirst=java.util.regex.Pattern.compile("(?:اكتب|ابعت|ابعث|بعت|جهز|راسل)\\s+(?:رساله\\s+)?(?:ل|الي|الى)\\s*(.+?)\\s+(?:اني|انني|ان|محتواها|وقولها|وقول)\\s+(.+)$").matcher(q);
+  java.util.regex.Matcher recipientFirst=java.util.regex.Pattern.compile("(?:اكتب|ابعت|ابعث|بعت|جهز|راسل)\\s+(?:رساله\\s+)?(?:ل|الي|الى)\\s*(.+?)\\s+(?:اني|انني|ان|انا|محتواها|وقولها|وقول)\\s+(.+)$").matcher(q);
   String body=null,contact=null;
   if(recipientColon.find()){contact=recipientColon.group(1).trim();body=recipientColon.group(2).trim();}
   else if(recipientFirst.find()){contact=recipientFirst.group(1).trim();body=recipientFirst.group(2).trim();}
