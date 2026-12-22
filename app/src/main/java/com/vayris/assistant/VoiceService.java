@@ -13,7 +13,7 @@ public class VoiceService extends Service {
     @Override public int onStartCommand(Intent i,int flags,int id){
         if(i!=null&&"STOP".equals(i.getAction())){stopSelf();return START_NOT_STICKY;}
         Intent open=new Intent(this,MainActivity.class);PendingIntent pi=PendingIntent.getActivity(this,0,open,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
-        Notification n=new Notification.Builder(this,"vayris_voice").setSmallIcon(android.R.drawable.ic_btn_speak_now).setContentTitle("فايرس شغّال").setContentText("قول يا فايرس وبعدها أمرك").setContentIntent(pi).setOngoing(true).build();
+        Notification n=new Notification.Builder(this,"vayris_voice").setSmallIcon(android.R.drawable.ic_btn_speak_now).setContentTitle("فايرس شغّال").setContentText("فايرس جاهز لاستقبال أمرك").setContentIntent(pi).setOngoing(true).build();
         startForeground(82,n);active=true;listen();return START_STICKY;
     }
     void listen(){
@@ -27,10 +27,12 @@ public class VoiceService extends Service {
             public void onResults(Bundle b){
                 ArrayList<String> a=b.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
                 if(a!=null&&!a.isEmpty()){
-                    String s=a.get(0);String q=s.toLowerCase(Locale.ROOT);
+                    String s=a.get(0).trim();String q=s.toLowerCase(Locale.ROOT);
                     int at=q.indexOf("vayris");int len=6;
                     if(at<0){at=q.indexOf("فايرس");len=5;}
-                    if(at>=0){String command=s.substring(Math.min(s.length(),at+len)).trim();if(!command.isEmpty())runCommand(command);}
+                    String command=at>=0?s.substring(Math.min(s.length(),at+len)).trim():s;
+                    command=command.replaceFirst("^(يا\\s*)","").trim();
+                    if(!command.isEmpty())runCommand(command);
                 }
                 if(active)handler.postDelayed(()->listen(),800);
             }
