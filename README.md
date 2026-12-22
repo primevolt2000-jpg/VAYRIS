@@ -2,6 +2,13 @@
 
 Lightweight Android personal assistant focused on on-device commands, reminders, voice shortcuts, and optional caller announcements.
 
+## V1.4.2 preview changes
+
+- Contact lookup now supports Arabic/Latin phonetic matching and asks when multiple contacts are plausible.
+- Music commands search Spotify first, then local audio files when Spotify is unavailable and storage permission is granted.
+- Message drafts show an in-app recipient/content confirmation before opening the supported messaging composer; the user completes sending in the target app.
+- Voice listening now reports recognizer errors and live listening status; TTS includes language fallback, installed-voice selection, and a voice test.
+
 ## Current preview
 - Version: 1.4.0
 - Minimum Android: 6.0 (API 23)
