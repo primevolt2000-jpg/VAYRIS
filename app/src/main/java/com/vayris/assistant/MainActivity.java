@@ -107,10 +107,16 @@ public class MainActivity extends Activity {
   if(q.contains("الوقت")||q.contains("الساعه كام")||q.equals("الساعه")||q.contains("التاريخ")||q.contains("النهارده")){addMessage("assistant",offlineReply(s));return;}
   if(q.contains("السلام عليكم")||q.equals("ازيك")||q.equals("عامل ايه")||q.equals("صباح الخير")||q.equals("مساء الخير")||q.contains("شكرا")){addMessage("assistant",offlineReply(s));return;}
   if(q.startsWith("ابحث عن ")||q.startsWith("دورلي على ")||q.startsWith("دور على ")||q.startsWith("ابحث ")){String term=s.replaceFirst("(?i)^(ابحث عن|ابحث|دورلي على|دور على)\\s*","").trim();if(!term.isEmpty()){openWebSearch(term);return;}}
-  String appName=null;
-  if(q.contains("واتساب"))appName="واتساب";else if(q.contains("يوتيوب"))appName="يوتيوب";else if(q.contains("خرائط")||q.contains("جوجل مابس"))appName="خرائط";else if(q.contains("متصفح")||q.contains("كروم"))appName="كروم";else if(q.contains("تيليجرام"))appName="تيليجرام";else if(q.contains("انستجرام")||q.contains("انستغرام"))appName="انستجرام";else if(q.contains("فيسبوك"))appName="فيسبوك";else if(q.contains("تيك توك"))appName="تيك توك";else if(q.contains("سبوتيفاي"))appName="سبوتيفاي";else if(q.contains("جيميل"))appName="جيميل";else if(q.contains("المعرض")||q.contains("الصور"))appName="الصور";else if(q.contains("موسيقى")||q.contains("اغاني")||q.contains("مشغل الموسيقى"))appName="موسيقى";
-  if(appName!=null){if(!openNamedApp(appName))addMessage("assistant","مش لاقي تطبيق "+appName+" على الموبايل.");return;}
-  if(q.startsWith("افتح ")||q.startsWith("شغل ")||q.startsWith("روح ")) {String name=q.replaceFirst("^(افتح|شغل|روح)\\s*","").replaceFirst("^تطبيق\\s*","").trim();if(!name.isEmpty()){if(!openNamedApp(name))addMessage("assistant","دورت على تطبيق باسم "+name+" وملاقيتوش. جرّب اسمه زي ما ظاهر عندك في الموبايل.");return;}}
+  if(isNegativeLaunch(q)){addMessage("assistant","تمام، مش هفتح أي تطبيق.");return;}
+  if(isLaunchRequest(q)){
+   String name=q;
+   String[] prefixes={"ممكن تفتحلي ","ممكن تفتح ","ممكن تشغل ","افتحلي ","افتح ","شغللي ","شغلي ","شغل ","روح على ","روح ","ادخل على ","ادخل ","هاتلي ","هات ","عايز افتح ","عاوز افتح ","نفسي افتح ","عايز اشغل ","عاوز اشغل "};
+   for(String prefix:prefixes){if(name.startsWith(prefix)){name=name.substring(prefix.length()).trim();break;}}
+   if(name.startsWith("تطبيق "))name=name.substring(7).trim();
+   if(name.isEmpty()){addMessage("assistant","عايز تفتح أنهي تطبيق؟");return;}
+   if(!openNamedApp(name))addMessage("assistant","مش لاقي تطبيق باسم "+name+" عندك. اتأكد إنه متثبت أو قول اسمه زي ما ظاهر في الموبايل.");
+   return;
+  }
   if(activeMode.equals("INTERNET")){openWebSearch(s);return;}
   addMessage("assistant","مش واضح لي قصدك من الأمر ده. ممكن تقول اسم التطبيق أو توصف اللي عايزني أعمله؟");
  }
