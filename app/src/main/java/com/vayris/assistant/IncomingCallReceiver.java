@@ -19,7 +19,7 @@ public class IncomingCallReceiver extends BroadcastReceiver {
         String state = intent.getStringExtra(TelephonyManager.EXTRA_STATE);
         if (TelephonyManager.EXTRA_STATE_IDLE.equals(state) || TelephonyManager.EXTRA_STATE_OFFHOOK.equals(state)) { announced = false; return; }
         if (!TelephonyManager.EXTRA_STATE_RINGING.equals(state) || announced) return;
-        if (!context.getSharedPreferences("vayris_chat", Context.MODE_PRIVATE).getBoolean("announce_calls", true)) return;
+        if (!context.getSharedPreferences("vayris_chat", Context.MODE_PRIVATE).getBoolean("announce_calls", false)) return;
         announced = true;
         String number = intent.getStringExtra(TelephonyManager.EXTRA_INCOMING_NUMBER);
         String caller = lookupName(context, number);
