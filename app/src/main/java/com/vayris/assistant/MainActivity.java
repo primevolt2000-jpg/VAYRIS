@@ -278,25 +278,25 @@ public class MainActivity extends Activity {
 
 boolean handleMusicCommand(String raw,String q){
  String n=normalizeArabic(raw);
- boolean play=n.matches(".*(?:\\\\bplay\\\\b|شغل|شغلي|شغللي|اسمع|سمعني|شغللي|شغللي|عايز اسمع|عاوز اسمع|ممكن اسمع|ممكن تشغل|شغل لنا|شغلنا).*");
+ boolean play=n.matches(".*(?:\\bplay\\b|شغل|شغلي|شغللي|اسمع|سمعني|شغللي|شغللي|عايز اسمع|عاوز اسمع|ممكن اسمع|ممكن تشغل|شغل لنا|شغلنا).*");
  if(!play)return false;
  String song=n;
- String[] starts={"ممكن تشغللي ","ممكن تشغل ","ممكن اسمع ","عايز اسمع ","عاوز اسمع ","عاوزه اسمع ","نفسي اسمع ","شغللي ","شغلي ","شغل ","اسمعني ","اسمع ","سمعني ","play ","شغل لنا ","شغلنا "};
+ String[] starts={"ممكن تشغللي ","ممكن تشغل ","ممكن اسمع ","عايز اسمع ","عاوز اسمع ","عايز اشغل ","عاوز اشغل ","ممكن تشغللي اغنيه ","ممكن تشغل اغنيه ","عايز اشغللي ","عاوز اشغللي ","عاوزه اسمع ","نفسي اسمع ","شغللي ","شغلي ","شغل ","اسمعني ","اسمع ","سمعني ","play ","شغل لنا ","شغلنا "};
  for(String prefix:starts)if(song.startsWith(prefix)){song=song.substring(prefix.length()).trim();break;}
- song=song.replaceFirst("^(?:اغنيه|الاغنيه|موسيقى|الموسيقى|تراك|song|track)\\\\s*","")
-  .replaceFirst("\\\\s+(?:على|من)\\\\s+(?:سبوتيفاي|spotify|المشغل|مشغل الموسيقى|الموبايل)$","")
-  .replaceFirst("^(?:بتاع|بتاعة|بتاعت)\\\\s+","").trim();
+ song=song.replaceFirst("^(?:اغنيه|الاغنيه|موسيقى|الموسيقى|تراك|song|track)\\s*","")
+  .replaceFirst("\\s+(?:على|من)\\s+(?:سبوتيفاي|spotify|المشغل|مشغل الموسيقى|الموبايل)$","")
+  .replaceFirst("^(?:بتاع|بتاعة|بتاعت)\\s+","").trim();
  if(song.isEmpty()){
   if(n.contains("اغنيه")||n.contains("موسيقى")||n.contains("تراك")||n.contains("اسمع")||n.contains("شغل")){addMessage("assistant","اسم الأغنية أو المطرب إيه؟");return true;}
   return false;
  }
- if(song.matches("(?:واتساب|واتس|يوتيوب|انستجرام|فيسبوك|تيليجرام|تيك توك|سبوتيفاي|كروم|جوجل كروم|خرائط|جوجل مابس|جيميل)"))return false;
+ if(song.matches("(?:واتساب|واتس|يوتيوب|انستجرام|فيسبوك|تيليجرام|تيك توك|سبوتيفاي|spotify|كروم|جوجل كروم|خرائط|جوجل مابس|جيميل)"))return false;
  String display=song;
  try{
   Intent playIntent=new Intent(MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH);
   playIntent.setPackage("com.spotify.music");
   playIntent.putExtra(android.app.SearchManager.QUERY,display);
-  playIntent.putExtra(MediaStore.EXTRA_MEDIA_FOCUS,MediaStore.Audio.Media.ENTRY_CONTENT_TYPE);
+  playIntent.putExtra(MediaStore.EXTRA_MEDIA_FOCUS,"vnd.android.cursor.item/audio");
   playIntent.putExtra(MediaStore.EXTRA_MEDIA_TITLE,display);
   if(playIntent.resolveActivity(getPackageManager())!=null){startActivity(playIntent);addMessage("assistant","طلبت من Spotify تشغيل «"+display+"». لو ما بدأش تلقائيًا، هتلاقي البحث مفتوح داخل Spotify.");return true;}
  }catch(Exception ignored){}
