@@ -39,7 +39,8 @@ public class VayrisAccessibilityService extends AccessibilityService {
   }catch(Exception ignored){}
   return false;
  }
- boolean scrollNode(AccessibilityNodeInfo node,int action){if(node==null)return false;if(node.isScrollable()&&node.performAction(action))return true;for(int i=0;i<node.getChildCount();i++){if(scrollNode(node.getChild(i),action))return true;}return false;}\n AccessibilityNodeInfo findFocusedEditable(AccessibilityNodeInfo node){
+ boolean scrollNode(AccessibilityNodeInfo node,int action){if(node==null)return false;if(node.isScrollable()&&node.performAction(action))return true;for(int i=0;i<node.getChildCount();i++){if(scrollNode(node.getChild(i),action))return true;}return false;}
+ AccessibilityNodeInfo findFocusedEditable(AccessibilityNodeInfo node){
   if(node==null)return null;if(node.isFocused()&&node.isEditable())return node;
   for(int i=0;i<node.getChildCount();i++){AccessibilityNodeInfo found=findFocusedEditable(node.getChild(i));if(found!=null)return found;}
   return null;
