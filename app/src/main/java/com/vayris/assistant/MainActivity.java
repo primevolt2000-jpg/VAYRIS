@@ -6,6 +6,7 @@ import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.os.*;
+import android.speech.tts.TextToSpeech;
 import android.view.*;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.*;
