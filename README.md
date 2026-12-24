@@ -3,7 +3,7 @@
 Lightweight Android personal assistant focused on on-device commands, reminders, voice shortcuts, and optional caller announcements.
 
 ## Current preview
-- Version: 1.7.1 floating chat preview
+- Version: 1.8.0 chat search and sharing preview
 - Minimum Android: 6.0 (API 23)
 - Target SDK: 35
 
@@ -15,7 +15,7 @@ Lightweight Android personal assistant focused on on-device commands, reminders,
 - No general-purpose LLM is bundled. Open-ended AI conversation is not part of this preview.
 
 ## Chat and personalization
-- Multiple local conversations with separate histories, automatic titles, a conversation switcher, rename/delete actions, and a new-chat action.
+- Multiple local conversations with separate histories, automatic titles, a conversation switcher, rename/delete actions, a searchable conversation list, conversation sharing through Android's share sheet, and a new-chat action.
 - A floating VAYRIS orb on the Home and Settings screens opens chat with one tap; long-press opens conversation history.
 - Chat toolbar exposes conversation history, new chat, and quick tools; six selectable modes are visible above the composer.
 - Voice mode opens a centered animated VAYRIS orb stage and greets once with “تحت أمرك يا بويكا” when listening becomes ready. Startup greeting is off by default to reduce unsolicited speech.
