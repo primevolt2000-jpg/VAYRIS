@@ -3,7 +3,7 @@
 Lightweight Android personal assistant focused on on-device commands, reminders, voice shortcuts, and optional caller announcements.
 
 ## Current preview
-- Version: 1.6.0 release candidate
+- Version: 1.7.0 multi-chat preview
 - Minimum Android: 6.0 (API 23)
 - Target SDK: 35
 
@@ -13,6 +13,12 @@ Lightweight Android personal assistant focused on on-device commands, reminders,
 - Voice recognition uses the Android speech-recognition provider. VAYRIS requests offline recognition; on Android 12+ it uses the on-device recognizer when the device reports one is available. On older Android versions, offline recognition depends on the speech provider and installed language packs.
 - A speech provider, mobile data, or third-party app may have its own availability, data use, or terms. VAYRIS cannot promise unlimited free cloud speech or unlimited generative AI.
 - No general-purpose LLM is bundled. Open-ended AI conversation is not part of this preview.
+
+## Chat and personalization
+- Multiple local conversations with separate histories, automatic titles, a conversation switcher, and a new-chat action.
+- Chat toolbar exposes conversation history, new chat, and quick tools; six selectable modes are visible above the composer.
+- Voice mode opens a centered animated VAYRIS orb stage and greets once with “تحت أمرك يا بويكا” when listening becomes ready. Startup greeting is off by default to reduce unsolicited speech.
+- A custom persona-instructions field saves the user's prompt locally. It is not yet interpreted by a generative model because this build does not bundle an LLM; local command handling remains deterministic.
 
 ## Voice
 - Start and stop voice listening from the chat screen.
