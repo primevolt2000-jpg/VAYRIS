@@ -1,5 +1,5 @@
 name: Build VAYRIS APK
-run-name: VAYRIS 1.6.0 release candidate validation
+run-name: VAYRIS 1.7.0 multi-chat voice preview
 on:
   workflow_dispatch:
   push:
@@ -34,6 +34,6 @@ jobs:
         run: gradle --no-daemon assembleDebug
       - uses: actions/upload-artifact@v4
         with:
-          name: VAYRIS-1.6.0-RELEASE-CANDIDATE
+          name: VAYRIS-1.7.0-MULTICHAT-PREVIEW
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
