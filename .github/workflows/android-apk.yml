@@ -1,11 +1,12 @@
 name: Build VAYRIS APK
-run-name: VAYRIS 1.7.1 floating chat polish
+run-name: VAYRIS 2.1.0 neon chat redesign
 on:
   workflow_dispatch:
   push:
     branches: [ main ]
   pull_request:
     branches: [ main ]
+    types: [opened, synchronize, reopened, edited]
 concurrency:
   group: vayris-android-build
   cancel-in-progress: true
@@ -34,6 +35,6 @@ jobs:
         run: gradle --no-daemon assembleDebug
       - uses: actions/upload-artifact@v4
         with:
-          name: VAYRIS-1.7.1-FLOATING-CHAT-PREVIEW
+          name: VAYRIS-2.1.0-APK
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error

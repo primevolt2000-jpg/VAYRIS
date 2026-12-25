@@ -19,7 +19,7 @@ import java.net.*;
 import java.util.*;
 
 public class MainActivity extends Activity {
- LinearLayout root,messages;EditText input;View voiceControl,voiceBubble;ScrollView scroll;TextView status,modeStatus,telemetry,thinkingView,brandTitle;FrameLayout pageHost;TextView navHome,navChat,navSettings;String currentTab="home";JSONArray history=new JSONArray(),chatIndex=new JSONArray();String activeChatId="default";boolean voiceGreetingPending=false;TextToSpeech tts;boolean busy=false,speakNextReply=false;Handler uiHandler=new Handler(Looper.getMainLooper());Runnable thinkingAnim;int thinkingFrame=0;
+ LinearLayout root,messages;FrameLayout shell;EditText input;View voiceControl,voiceBubble;ScrollView scroll;TextView status,modeStatus,telemetry,thinkingView,brandTitle;FrameLayout pageHost;TextView navHome,navChat,navSettings;String currentTab="home";JSONArray history=new JSONArray(),chatIndex=new JSONArray();String activeChatId="default";boolean voiceGreetingPending=false;TextToSpeech tts;boolean busy=false,speakNextReply=false;Handler uiHandler=new Handler(Looper.getMainLooper());Runnable thinkingAnim;int thinkingFrame=0;
  final int REQ=7;int cyan=Color.rgb(0,205,255);SharedPreferences prefs;String activeMode="TONY";
  final String[] modes={"TONY","INTERNET","OFFLINE","STUDY","DEVELOPER","FOCUS"};
  String pendingComposeContact=null;boolean pendingComposeWhatsapp=false;String pendingMusicQuery=null;String pendingCallNumber=null,pendingCallName=null,pendingConfirmContact=null,pendingConfirmNumber=null,pendingConfirmBody=null;boolean pendingConfirmWhatsapp=false;AlertDialog pendingActionDialog=null;
@@ -36,6 +36,15 @@ public class MainActivity extends Activity {
   }
  }};
  @Override public void onCreate(Bundle b){super.onCreate(b);getWindow().setStatusBarColor(Color.rgb(33,33,33));getWindow().setNavigationBarColor(Color.rgb(33,33,33));prefs=getSharedPreferences("vayris_chat",0);cyan=new int[]{Color.rgb(0,205,255),Color.rgb(174,110,255),Color.rgb(70,230,170)}[Math.max(0,Math.min(2,prefs.getInt("accent_choice",0)))];activeChatId=prefs.getString("active_chat_id","default");loadChatIndex();loadHistory();if(Build.VERSION.SDK_INT>=33)registerReceiver(voiceStatusReceiver,new IntentFilter("com.vayris.assistant.VOICE_STATUS"),Context.RECEIVER_NOT_EXPORTED);else registerReceiver(voiceStatusReceiver,new IntentFilter("com.vayris.assistant.VOICE_STATUS"));voiceStatusRegistered=true;activeMode=prefs.getString("mode","TONY");if(!Arrays.asList(modes).contains(activeMode))activeMode="TONY";build();applySystemInsets();tts=new TextToSpeech(this,s->{if(s==TextToSpeech.SUCCESS){int languageResult=tts.setLanguage(new Locale("ar","EG"));if(languageResult==TextToSpeech.LANG_MISSING_DATA||languageResult==TextToSpeech.LANG_NOT_SUPPORTED){int fallback=tts.setLanguage(new Locale("ar"));if(fallback==TextToSpeech.LANG_MISSING_DATA||fallback==TextToSpeech.LANG_NOT_SUPPORTED)tts.setLanguage(Locale.getDefault());}applySavedVoice();if(prefs.getBoolean("startup_greeting",false)&&(getIntent()==null||!getIntent().hasExtra("voice_command")))uiHandler.postDelayed(()->speak("تحت أمرك يا بويكا."),650);}});handleVoiceIntent(getIntent());}
+ void showStartupIntro(){
+  if(shell==null)return;FrameLayout overlay=new FrameLayout(this);overlay.setBackgroundColor(Color.rgb(2,7,18));
+  LinearLayout center=new LinearLayout(this);center.setOrientation(1);center.setGravity(Gravity.CENTER);
+  center.addView(new VayrisHeadView(),new LinearLayout.LayoutParams((int)dp(250),(int)dp(250)));
+  TextView name=label("V A Y R I S",25,Color.WHITE);name.setGravity(Gravity.CENTER);name.setTypeface(Typeface.create("sans-serif-black",Typeface.BOLD));name.setLetterSpacing(.22f);name.setPadding(0,(int)dp(16),0,(int)dp(3));center.addView(name);
+  TextView boot=label("NEURAL CORE  /  INITIALIZING",9,Color.rgb(64,208,255));boot.setGravity(Gravity.CENTER);boot.setLetterSpacing(.17f);center.addView(boot);
+  overlay.addView(center,new FrameLayout.LayoutParams(-2,-2,Gravity.CENTER));shell.addView(overlay,new FrameLayout.LayoutParams(-1,-1));
+  overlay.setAlpha(1f);uiHandler.postDelayed(()->{if(isFinishing()||overlay.getParent()==null)return;overlay.animate().alpha(0f).setDuration(520).withEndAction(()->{if(overlay.getParent()!=null)shell.removeView(overlay);}).start();},1550);
+ }
  void applySystemInsets(){
   if(Build.VERSION.SDK_INT>=30){
    getWindow().setDecorFitsSystemWindows(false);
@@ -52,63 +61,54 @@ public class MainActivity extends Activity {
  void handleVoiceIntent(Intent intent){if(intent==null)return;String command=intent.getStringExtra("voice_command");if(command!=null&&!command.trim().isEmpty()){if(!"chat".equals(currentTab))switchTab("chat");if(input==null)return;intent.removeExtra("voice_command");input.setText(command);speakNextReply=true;sendMessage();}}
  @Override protected void onNewIntent(Intent intent){super.onNewIntent(intent);setIntent(intent);handleVoiceIntent(intent);}
  void build(){
-  root=new LinearLayout(this);root.setOrientation(1);root.setBackground(new ElectronBackgroundDrawable());setContentView(root);
+  root=new LinearLayout(this);root.setOrientation(1);root.setBackground(new ElectronBackgroundDrawable());shell=new FrameLayout(this);shell.addView(root,new FrameLayout.LayoutParams(-1,-1));setContentView(shell);
   LinearLayout header=new LinearLayout(this);header.setGravity(Gravity.CENTER_VERTICAL);header.setPadding((int)dp(18),(int)dp(8),(int)dp(18),(int)dp(8));root.addView(header,new LinearLayout.LayoutParams(-1,(int)dp(76)));
   header.addView(new NetworkMark(52),new LinearLayout.LayoutParams((int)dp(58),(int)dp(58)));
   LinearLayout brand=new LinearLayout(this);brand.setOrientation(1);brand.setPadding((int)dp(10),0,0,0);header.addView(brand,new LinearLayout.LayoutParams(0,-2,1));
   brandTitle=label(prefs.getString("assistant_name","VAYRIS"),19,Color.WHITE);brandTitle.setTypeface(Typeface.create("sans-serif-black",Typeface.BOLD));brandTitle.setPadding(0,0,0,1);brand.addView(brandTitle);
   status=label("●  "+modeArabic()+"  /  SYSTEM ONLINE",9,cyan);status.setPadding(0,1,0,0);brand.addView(status);
-  IconButton settings=new IconButton("settings");header.addView(settings,new LinearLayout.LayoutParams((int)dp(46),(int)dp(46)));settings.setOnClickListener(v->switchTab("settings"));
+  IconButton settings=new IconButton("core");settings.setContentDescription("إعدادات فايرس");header.addView(settings,new LinearLayout.LayoutParams((int)dp(50),(int)dp(50)));settings.setOnClickListener(v->switchTab("settings".equals(currentTab)?"chat":"settings"));
   View divider=new View(this);divider.setBackgroundColor(Color.rgb(28,43,59));root.addView(divider,new LinearLayout.LayoutParams(-1,1));
   pageHost=new FrameLayout(this);root.addView(pageHost,new LinearLayout.LayoutParams(-1,0,1));
-  LinearLayout nav=new LinearLayout(this);nav.setGravity(Gravity.CENTER);nav.setPadding((int)dp(8),(int)dp(5),(int)dp(8),(int)dp(7));nav.setBackgroundColor(Color.rgb(5,10,22));root.addView(nav,new LinearLayout.LayoutParams(-1,(int)dp(66)));
-  navHome=navButton("⌂","الرئيسية");navChat=navButton("▤","الشات");navSettings=navButton("⚙","الإعدادات");
-  nav.addView(navHome,new LinearLayout.LayoutParams(0,-1,1));nav.addView(navChat,new LinearLayout.LayoutParams(0,-1,1));nav.addView(navSettings,new LinearLayout.LayoutParams(0,-1,1));
-  navHome.setOnClickListener(v->switchTab("home"));navChat.setOnClickListener(v->switchTab("chat"));navSettings.setOnClickListener(v->switchTab("settings"));
-  switchTab("home");
+  switchTab("chat");
+  showStartupIntro();
  }
- TextView navButton(String glyph,String title){TextView t=new TextView(this);t.setText(glyph+"\n"+title);t.setGravity(Gravity.CENTER);t.setTextSize(11);t.setTextColor(Color.rgb(130,151,177));t.setTypeface(Typeface.DEFAULT_BOLD);return t;}
+ TextView navButton(String glyph,String title){NavItem t=new NavItem(glyph,title);t.setGravity(Gravity.CENTER);t.setTextSize(10);t.setTextColor(Color.rgb(130,151,177));t.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));t.setPadding(0,(int)dp(23),0,0);return t;}
  void switchTab(String tab){
   if(pageHost==null)return;currentTab=tab;pageHost.removeAllViews();
-  if("chat".equals(tab))buildChatPage();else if("settings".equals(tab))buildSettingsPage();else buildHomePage();
-  if(!"chat".equals(tab))addFloatingChatOrb();
-  int active=Color.rgb(64,204,255),idle=Color.rgb(125,146,171);
-  if(navHome!=null){navHome.setTextColor("home".equals(tab)?active:idle);navChat.setTextColor("chat".equals(tab)?active:idle);navSettings.setTextColor("settings".equals(tab)?active:idle);}
- }
- void addFloatingChatOrb(){
-  FrameLayout dock=new FrameLayout(this);dock.setContentDescription("فتح محادثة فايرس");dock.setElevation(dp(14));
-  android.graphics.drawable.GradientDrawable halo=round(Color.argb(230,7,24,43),100);halo.setStroke((int)dp(1.5f),Color.argb(190,Color.red(cyan),Color.green(cyan),Color.blue(cyan)));dock.setBackground(halo);
-  NetworkMark mini=new NetworkMark(34);FrameLayout.LayoutParams mp=new FrameLayout.LayoutParams((int)dp(62),(int)dp(62),Gravity.CENTER);dock.addView(mini,mp);
-  FrameLayout.LayoutParams lp=new FrameLayout.LayoutParams((int)dp(64),(int)dp(64),Gravity.BOTTOM|Gravity.END);lp.setMargins(0,0,(int)dp(17),(int)dp(18));pageHost.addView(dock,lp);
-  dock.setOnClickListener(v->switchTab("chat"));
-  dock.setOnLongClickListener(v->{showChatDrawer();return true;});
+  if("settings".equals(tab))buildSettingsPage();else buildChatPage();
  }
  void buildHomePage(){
   ScrollView sc=new ScrollView(this);sc.setFillViewport(true);sc.setVerticalScrollBarEnabled(false);
-  LinearLayout body=new LinearLayout(this);body.setOrientation(1);body.setGravity(Gravity.CENTER_HORIZONTAL);body.setPadding((int)dp(20),(int)dp(18),(int)dp(20),(int)dp(26));sc.addView(body);pageHost.addView(sc);
-  View orb=new NetworkMark(120);LinearLayout.LayoutParams op=new LinearLayout.LayoutParams((int)dp(158),(int)dp(158));op.topMargin=(int)dp(7);op.bottomMargin=(int)dp(9);body.addView(orb,op);
-  TextView title=label("VAYRIS",29,Color.WHITE);title.setGravity(Gravity.CENTER);title.setTypeface(Typeface.create("sans-serif-black",Typeface.BOLD));title.setLetterSpacing(.12f);title.setPadding(0,0,0,(int)dp(3));body.addView(title);
-  TextView sub=label("PERSONAL ASSISTANT  /  LOCAL CORE",9,Color.rgb(111,190,224));sub.setGravity(Gravity.CENTER);sub.setTypeface(Typeface.create("sans-serif-medium",Typeface.BOLD));sub.setLetterSpacing(.12f);sub.setPadding(0,0,0,(int)dp(15));body.addView(sub);
-  LinearLayout statusStrip=new LinearLayout(this);statusStrip.setGravity(Gravity.CENTER);statusStrip.setPadding((int)dp(10),(int)dp(7),(int)dp(10),(int)dp(7));statusStrip.setBackground(round(Color.argb(135,7,24,43),18));LinearLayout.LayoutParams stp=new LinearLayout.LayoutParams(-1,-2);stp.bottomMargin=(int)dp(16);body.addView(statusStrip,stp);
-  TextView local=label("●  LOCAL COMMANDS",9,Color.rgb(111,226,190));local.setPadding((int)dp(7),0,(int)dp(9),0);statusStrip.addView(local);
-  View separator=new View(this);separator.setBackgroundColor(Color.argb(70,130,180,215));statusStrip.addView(separator,new LinearLayout.LayoutParams((int)dp(1),(int)dp(16)));
-  TextView free=label("NO API KEY",9,Color.rgb(117,185,236));free.setPadding((int)dp(9),0,(int)dp(7),0);statusStrip.addView(free);
+  LinearLayout body=new LinearLayout(this);body.setOrientation(1);body.setPadding((int)dp(18),(int)dp(12),(int)dp(18),(int)dp(28));sc.addView(body);pageHost.addView(sc);
+  LinearLayout hero=new LinearLayout(this);hero.setOrientation(1);hero.setGravity(Gravity.CENTER);hero.setPadding((int)dp(18),(int)dp(15),(int)dp(18),(int)dp(18));
+  android.graphics.drawable.GradientDrawable heroBg=new android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TL_BR,new int[]{Color.rgb(8,29,53),Color.rgb(7,17,36),Color.rgb(11,25,48)});heroBg.setCornerRadius(dp(26));heroBg.setStroke((int)dp(1),Color.argb(105,70,166,220));hero.setBackground(heroBg);hero.setElevation(dp(5));
+  LinearLayout.LayoutParams hp=new LinearLayout.LayoutParams(-1,-2);hp.bottomMargin=(int)dp(17);body.addView(hero,hp);
+  TextView eyebrow=label("V A Y R I S   /   PERSONAL CORE",9,Color.rgb(106,193,235));eyebrow.setGravity(Gravity.CENTER);eyebrow.setLetterSpacing(.16f);eyebrow.setPadding(0,0,0,(int)dp(2));hero.addView(eyebrow);
+  hero.addView(new NetworkMark(132),new LinearLayout.LayoutParams((int)dp(150),(int)dp(150)));
+  TextView title=label("جاهز أساعدك",23,Color.WHITE);title.setGravity(Gravity.CENTER);title.setTypeface(Typeface.create("sans-serif-black",Typeface.BOLD));title.setPadding(0,(int)dp(1),0,(int)dp(3));hero.addView(title);
+  TextView sub=label("مساعدك الشخصي — أوامر وصوت وتحكم",11,Color.rgb(151,184,211));sub.setGravity(Gravity.CENTER);sub.setPadding(0,0,0,(int)dp(13));hero.addView(sub);
+  LinearLayout statusStrip=new LinearLayout(this);statusStrip.setGravity(Gravity.CENTER);statusStrip.setPadding((int)dp(13),(int)dp(8),(int)dp(13),(int)dp(8));statusStrip.setBackground(round(Color.argb(150,3,13,29),18));hero.addView(statusStrip,new LinearLayout.LayoutParams(-1,-2));
+  TextView local=label("●  LOCAL CORE",9,Color.rgb(113,231,194));local.setPadding((int)dp(4),0,(int)dp(11),0);statusStrip.addView(local);
+  View separator=new View(this);separator.setBackgroundColor(Color.argb(75,150,194,226));statusStrip.addView(separator,new LinearLayout.LayoutParams((int)dp(1),(int)dp(14)));
+  TextView free=label("NO API KEY",9,Color.rgb(127,190,237));free.setPadding((int)dp(11),0,(int)dp(4),0);statusStrip.addView(free);
+  TextView section=label("اختصارات سريعة",15,Color.rgb(226,240,252));section.setTypeface(Typeface.create("sans-serif-semibold",Typeface.BOLD));section.setPadding((int)dp(3),0,0,(int)dp(10));body.addView(section);
   addHomeCard(body,"✦","ابدأ محادثة","اكتب أو اتكلم بطريقتك الطبيعية",()->switchTab("chat"));
   addHomeCard(body,"♫","شغّل الموسيقى","اطلب أغنية أو اسم فنان من Spotify أو جهازك",()->{switchTab("chat");if(input!=null){input.setText("شغل أغنية ");input.setSelection(input.length());}});
   addHomeCard(body,"▦","التطبيقات","افتح تطبيقًا أو نفّذ إجراءً على الشاشة",()->{switchTab("chat");if(input!=null){input.setText("افتح واتساب");input.setSelection(input.length());}});
   addHomeCard(body,"◷","التذكيرات","أنشئ تذكيرًا محليًا على الموبايل",()->reminderDialog());
   addHomeCard(body,"⚙","تخصيص فايرس","الصوت والشخصية والمظهر والخصوصية",()->switchTab("settings"));
-  TextView note=label("فايرس ينفّذ الأوامر المحلية مباشرة، ويطلب تأكيدك قبل الإجراءات الحساسة.",10,Color.rgb(111,137,165));note.setGravity(Gravity.CENTER);note.setPadding((int)dp(8),(int)dp(12),(int)dp(8),0);body.addView(note);
+  TextView note=label("الإجراءات الحساسة تحتاج تأكيدك قبل التنفيذ.",10,Color.rgb(107,137,169));note.setGravity(Gravity.CENTER);note.setPadding((int)dp(8),(int)dp(7),(int)dp(8),0);body.addView(note);
  }
  void addHomeCard(LinearLayout parent,String icon,String title,String desc,Runnable action){
-  LinearLayout card=new LinearLayout(this);card.setGravity(Gravity.CENTER_VERTICAL);card.setPadding((int)dp(15),(int)dp(10),(int)dp(15),(int)dp(10));
-  android.graphics.drawable.GradientDrawable surface=round(Color.argb(218,9,23,42),18);surface.setStroke((int)dp(1),Color.argb(48,Color.red(cyan),Color.green(cyan),Color.blue(cyan)));card.setBackground(surface);
-  LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,(int)dp(76));cp.bottomMargin=(int)dp(10);parent.addView(card,cp);
-  TextView mark=label(icon,25,cyan);mark.setGravity(Gravity.CENTER);mark.setPadding(0,0,0,0);card.addView(mark,new LinearLayout.LayoutParams((int)dp(44),-1));
-  LinearLayout words=new LinearLayout(this);words.setOrientation(1);words.setPadding((int)dp(12),0,0,0);card.addView(words,new LinearLayout.LayoutParams(0,-2,1));
-  TextView h=label(title,14,Color.WHITE);h.setTypeface(Typeface.DEFAULT_BOLD);h.setPadding(0,0,0,2);words.addView(h);
-  TextView d=label(desc,10,Color.rgb(139,160,185));d.setPadding(0,0,0,0);words.addView(d);
-  TextView arrow=label("›",24,Color.rgb(87,155,201));arrow.setGravity(Gravity.CENTER);card.addView(arrow,new LinearLayout.LayoutParams((int)dp(24),-1));
+  LinearLayout card=new LinearLayout(this);card.setGravity(Gravity.CENTER_VERTICAL);card.setPadding((int)dp(14),(int)dp(11),(int)dp(14),(int)dp(11));
+  android.graphics.drawable.GradientDrawable surface=round(Color.argb(232,10,22,40),20);surface.setStroke((int)dp(1),Color.argb(65,Color.red(cyan),Color.green(cyan),Color.blue(cyan)));card.setBackground(surface);card.setElevation(dp(3));
+  LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,(int)dp(82));cp.bottomMargin=(int)dp(10);parent.addView(card,cp);
+  card.addView(new FeatureIcon(icon),new LinearLayout.LayoutParams((int)dp(52),(int)dp(52)));
+  LinearLayout words=new LinearLayout(this);words.setOrientation(1);words.setGravity(Gravity.CENTER_VERTICAL);words.setPadding((int)dp(13),0,0,0);card.addView(words,new LinearLayout.LayoutParams(0,-2,1));
+  TextView h=label(title,14,Color.rgb(239,247,255));h.setTypeface(Typeface.create("sans-serif-semibold",Typeface.BOLD));h.setPadding(0,0,0,(int)dp(3));words.addView(h);
+  TextView d=label(desc,10,Color.rgb(137,160,188));d.setPadding(0,0,0,0);words.addView(d);
+  TextView arrow=label("‹",24,Color.rgb(83,176,225));arrow.setGravity(Gravity.CENTER);card.addView(arrow,new LinearLayout.LayoutParams((int)dp(22),-1));
   card.setClickable(true);card.setFocusable(true);card.setOnClickListener(v->action.run());
  }
  void buildChatPage(){
@@ -118,7 +118,6 @@ public class MainActivity extends Activity {
   TextView listBtn=label("☷",23,cyan);listBtn.setGravity(Gravity.CENTER);chatTop.addView(listBtn,new LinearLayout.LayoutParams((int)dp(42),(int)dp(42)));listBtn.setOnClickListener(v->showChatDrawer());
   TextView newBtn=label("＋",27,cyan);newBtn.setGravity(Gravity.CENTER);chatTop.addView(newBtn,new LinearLayout.LayoutParams((int)dp(42),(int)dp(42)));newBtn.setOnClickListener(v->newChat());
   TextView moreBtn=label("⋯",25,cyan);moreBtn.setGravity(Gravity.CENTER);chatTop.addView(moreBtn,new LinearLayout.LayoutParams((int)dp(42),(int)dp(42)));moreBtn.setOnClickListener(v->showChatTools());
-  HorizontalScrollView modeScroll=new HorizontalScrollView(this);modeScroll.setHorizontalScrollBarEnabled(false);LinearLayout modeRow=new LinearLayout(this);modeRow.setPadding((int)dp(10),0,(int)dp(10),(int)dp(7));modeScroll.addView(modeRow);for(String m:modes){TextView chip=label(modeLabel(m),10,activeMode.equals(m)?Color.BLACK:Color.rgb(174,198,219));chip.setGravity(Gravity.CENTER);chip.setPadding((int)dp(13),(int)dp(7),(int)dp(13),(int)dp(7));chip.setBackground(round(activeMode.equals(m)?cyan:Color.rgb(18,34,53),18));LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-2,(int)dp(34));cp.setMargins(0,0,(int)dp(7),0);modeRow.addView(chip,cp);chip.setOnClickListener(v->{activeMode=m;prefs.edit().putString("mode",m).apply();updateModeStatus();switchTab("chat");});}page.addView(modeScroll,new LinearLayout.LayoutParams(-1,-2));
   FrameLayout chatArea=new FrameLayout(this);page.addView(chatArea,new LinearLayout.LayoutParams(-1,0,1));
   scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.setVerticalScrollBarEnabled(false);messages=new LinearLayout(this);messages.setOrientation(1);messages.setPadding((int)dp(17),(int)dp(16),(int)dp(17),(int)dp(18));scroll.addView(messages);chatArea.addView(scroll,new FrameLayout.LayoutParams(-1,-1));
   if(history.length()==0){
@@ -127,10 +126,9 @@ public class MainActivity extends Activity {
    TextView hello=label("إيه اللي نقدر نعمله؟",22,Color.WHITE);hello.setGravity(Gravity.CENTER);hello.setTypeface(Typeface.DEFAULT_BOLD);hello.setPadding(0,(int)dp(8),0,(int)dp(5));welcome.addView(hello);
    TextView hint=label("اكتب طلبك أو استخدم الميكروفون. مش لازم تحفظ صيغة معينة.",12,Color.rgb(139,160,185));hint.setGravity(Gravity.CENTER);welcome.addView(hint);
   }else renderHistory();
-  LinearLayout bottom=new LinearLayout(this);bottom.setOrientation(1);bottom.setPadding((int)dp(12),(int)dp(8),(int)dp(12),(int)dp(8));bottom.setBackgroundColor(Color.argb(245,5,10,22));page.addView(bottom,new LinearLayout.LayoutParams(-1,-2));
-  voiceBubble=buildVoiceStage();voiceBubble.setVisibility(prefs.getBoolean("voice_active",false)?View.VISIBLE:View.GONE);FrameLayout.LayoutParams voiceLp=new FrameLayout.LayoutParams(-1,-1,Gravity.CENTER);chatArea.addView(voiceBubble,voiceLp);LinearLayout composer=new LinearLayout(this);composer.setGravity(Gravity.CENTER_VERTICAL);composer.setPadding((int)dp(7),(int)dp(6),(int)dp(7),(int)dp(6));composer.setBackground(round(Color.rgb(18,31,49),24));bottom.addView(composer,new LinearLayout.LayoutParams(-1,-2));
-  IconButton add=new IconButton("plus");composer.addView(add,new LinearLayout.LayoutParams((int)dp(44),(int)dp(46)));add.setOnClickListener(v->showComposerTools());
-  input=new EditText(this);input.setSingleLine(false);input.setMaxLines(4);input.setTextColor(Color.WHITE);input.setHintTextColor(Color.rgb(113,134,157));input.setHint("اكتب لفايرس...");input.setTextSize(14);input.setBackgroundColor(Color.TRANSPARENT);input.setPadding((int)dp(9),(int)dp(10),(int)dp(8),(int)dp(10));input.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEND);composer.addView(input,new LinearLayout.LayoutParams(0,-2,1));
+  LinearLayout bottom=new LinearLayout(this);bottom.setOrientation(1);bottom.setPadding((int)dp(12),(int)dp(8),(int)dp(12),(int)dp(10));bottom.setBackgroundColor(Color.TRANSPARENT);page.addView(bottom,new LinearLayout.LayoutParams(-1,-2));
+  voiceBubble=buildVoiceStage();voiceBubble.setVisibility(prefs.getBoolean("voice_active",false)?View.VISIBLE:View.GONE);FrameLayout.LayoutParams voiceLp=new FrameLayout.LayoutParams(-1,-1,Gravity.CENTER);chatArea.addView(voiceBubble,voiceLp);LinearLayout composer=new LinearLayout(this);composer.setGravity(Gravity.CENTER_VERTICAL);composer.setPadding((int)dp(8),(int)dp(5),(int)dp(8),(int)dp(5));composer.setBackground(neonComposer());composer.setElevation(dp(9));bottom.addView(composer,new LinearLayout.LayoutParams(-1,-2));
+  input=new EditText(this);input.setSingleLine(false);input.setMaxLines(4);input.setMinHeight((int)dp(48));input.setTextColor(Color.WHITE);input.setHintTextColor(Color.rgb(125,158,188));input.setHint("اكتب رسالة...");input.setTextSize(15);input.setBackgroundColor(Color.TRANSPARENT);input.setPadding((int)dp(12),(int)dp(10),(int)dp(8),(int)dp(10));input.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEND);composer.addView(input,new LinearLayout.LayoutParams(0,-2,1));
   voiceControl=new IconButton("mic");composer.addView(voiceControl,new LinearLayout.LayoutParams((int)dp(44),(int)dp(46)));voiceControl.setOnClickListener(v->{if(prefs.getBoolean("voice_active",false))stopVoice();else requestVoice();});
   IconButton send=new IconButton("send");send.setAccent(true);LinearLayout.LayoutParams sp=new LinearLayout.LayoutParams((int)dp(48),(int)dp(46));sp.setMargins((int)dp(5),0,0,0);composer.addView(send,sp);send.setOnClickListener(v->sendMessage());
   input.setOnEditorActionListener((v,action,event)->{if(action==android.view.inputmethod.EditorInfo.IME_ACTION_SEND){sendMessage();return true;}return false;});
@@ -146,12 +144,12 @@ public class MainActivity extends Activity {
   addSettingCard(body,"☷","دليل الأوامر","الأوامر والقدرات المتاحة","commands");addSettingCard(body,"▣","التطبيقات المتصلة","اختصارات وربط الخدمات المتاحة","integrations");addSettingCard(body,"ⓘ","حول VAYRIS","الإصدار ومعلومات التطبيق","about");
  }
  void addSettingCard(LinearLayout parent,String icon,String title,String subtitle,String key){
-  LinearLayout card=new LinearLayout(this);card.setGravity(Gravity.CENTER_VERTICAL);card.setPadding((int)dp(14),(int)dp(11),(int)dp(14),(int)dp(11));card.setBackground(round(Color.argb(220,13,27,48),17));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,(int)dp(72));lp.bottomMargin=(int)dp(8);parent.addView(card,lp);
-  TextView glyph=label(icon,22,cyan);glyph.setGravity(Gravity.CENTER);glyph.setPadding(0,0,0,0);card.addView(glyph,new LinearLayout.LayoutParams((int)dp(42),-1));
-  LinearLayout words=new LinearLayout(this);words.setOrientation(1);words.setPadding((int)dp(10),0,0,0);card.addView(words,new LinearLayout.LayoutParams(0,-2,1));
-  TextView h=label(title,13,Color.WHITE);h.setTypeface(Typeface.DEFAULT_BOLD);h.setPadding(0,0,0,2);words.addView(h);
+  LinearLayout card=new LinearLayout(this);card.setGravity(Gravity.CENTER_VERTICAL);card.setPadding((int)dp(14),(int)dp(10),(int)dp(14),(int)dp(10));card.setBackground(round(Color.argb(232,10,22,40),19));card.setElevation(dp(2));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,(int)dp(76));lp.bottomMargin=(int)dp(9);parent.addView(card,lp);
+  card.addView(new FeatureIcon(icon),new LinearLayout.LayoutParams((int)dp(48),(int)dp(48)));
+  LinearLayout words=new LinearLayout(this);words.setOrientation(1);words.setGravity(Gravity.CENTER_VERTICAL);words.setPadding((int)dp(12),0,0,0);card.addView(words,new LinearLayout.LayoutParams(0,-2,1));
+  TextView h=label(title,13,Color.rgb(239,247,255));h.setTypeface(Typeface.create("sans-serif-semibold",Typeface.BOLD));h.setPadding(0,0,0,(int)dp(3));words.addView(h);
   TextView s=label(subtitle,10,Color.rgb(133,155,181));s.setPadding(0,0,0,0);words.addView(s);
-  TextView arrow=label("›",22,Color.rgb(95,145,185));arrow.setGravity(Gravity.CENTER);card.addView(arrow);card.setOnClickListener(v->showSettingDetail(key));
+  TextView arrow=label("‹",22,Color.rgb(95,160,198));arrow.setGravity(Gravity.CENTER);card.addView(arrow);card.setOnClickListener(v->showSettingDetail(key));
  }
  LinearLayout buildVoiceStage(){LinearLayout stage=new LinearLayout(this);stage.setOrientation(1);stage.setGravity(Gravity.CENTER);stage.setPadding((int)dp(20),(int)dp(20),(int)dp(20),(int)dp(20));stage.setBackgroundColor(Color.argb(244,3,9,23));NetworkMark orb=new NetworkMark(150);stage.addView(orb,new LinearLayout.LayoutParams((int)dp(230),(int)dp(230)));TextView h=label("فايرس بيسمعك",21,Color.WHITE);h.setGravity(Gravity.CENTER);h.setTypeface(Typeface.DEFAULT_BOLD);stage.addView(h);TextView sub=label("اتكلم بطبيعتك",13,Color.rgb(135,190,225));sub.setGravity(Gravity.CENTER);stage.addView(sub);TextView stop=label("إيقاف الاستماع",13,Color.rgb(255,175,180));stop.setGravity(Gravity.CENTER);stop.setBackground(round(Color.rgb(54,27,42),18));LinearLayout.LayoutParams sp=new LinearLayout.LayoutParams((int)dp(180),(int)dp(48));sp.topMargin=(int)dp(24);stage.addView(stop,sp);stop.setOnClickListener(v->stopVoice());return stage;}
  void speak(String text){if(tts!=null){String style=prefs.getString("personality","tony");String spoken=personalizeReply(text,style);float rate=prefs.getFloat("speech_rate",1.0f);tts.setSpeechRate(rate);tts.setPitch(prefs.getFloat("speech_pitch",1.0f));long pauseMs=Math.min(15000L,Math.max(1800L,(long)(spoken.length()*70L/Math.max(.5f,rate)+700L)));prefs.edit().putLong("voice_pause_until",System.currentTimeMillis()+pauseMs).apply();tts.speak(spoken,TextToSpeech.QUEUE_FLUSH,null,"vayris_voice");}}
@@ -184,26 +182,49 @@ public class MainActivity extends Activity {
  }
 
  class NetworkMark extends View{
- Paint p=new Paint(3);float phase=0;boolean animating=false;Handler anim=new Handler(Looper.getMainLooper());Runnable tick=new Runnable(){public void run(){if(!animating)return;phase+=.012f;invalidate();anim.postDelayed(this,45);}};
- NetworkMark(int size){super(MainActivity.this);setLayerType(View.LAYER_TYPE_SOFTWARE,null);}
- void startAnimation(){if(!animating){animating=true;anim.post(tick);}}
- void stopAnimation(){animating=false;anim.removeCallbacks(tick);}
- protected void onAttachedToWindow(){super.onAttachedToWindow();if(getWindowVisibility()==View.VISIBLE)startAnimation();}
- protected void onWindowVisibilityChanged(int visibility){super.onWindowVisibilityChanged(visibility);if(visibility==View.VISIBLE)startAnimation();else stopAnimation();}
- protected void onDraw(Canvas c){
-  float x=getWidth()/2f,y=getHeight()/2f,r=Math.min(getWidth(),getHeight())*.46f;
-  p.setStyle(Paint.Style.FILL);p.setShader(new RadialGradient(x,y,r*1.7f,new int[]{Color.argb(100,0,140,255),Color.argb(32,0,75,210),Color.TRANSPARENT},null,Shader.TileMode.CLAMP));c.drawCircle(x,y,r*1.7f,p);p.setShader(null);
-  p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(dp(1.0f));p.setColor(Color.argb(90,65,170,255));c.drawCircle(x,y,r*.69f,p);c.drawCircle(x,y,r*.88f,p);
-  float a=phase;float sx1=x+(float)Math.cos(a)*r*.69f,sy1=y+(float)Math.sin(a)*r*.69f;
-  float sx2=x+(float)Math.cos(a+Math.PI)*r*.69f,sy2=y+(float)Math.sin(a+Math.PI)*r*.69f;
-  float sx3=x+(float)Math.cos(a+Math.PI*2/3)*r*.88f,sy3=y+(float)Math.sin(a+Math.PI*2/3)*r*.88f;
-  p.setStyle(Paint.Style.FILL);p.setShader(new RadialGradient(x-r*.12f,y-r*.18f,r*.65f,new int[]{Color.rgb(165,225,255),Color.rgb(30,145,255),Color.rgb(3,47,145)},null,Shader.TileMode.CLAMP));c.drawCircle(x,y,r*.37f,p);p.setShader(null);
-  p.setColor(Color.argb(110,110,205,255));c.drawCircle(sx1,sy1,r*.14f,p);c.drawCircle(sx2,sy2,r*.14f,p);c.drawCircle(sx3,sy3,r*.12f,p);
-  p.setShader(new RadialGradient(sx1-r*.04f,sy1-r*.05f,r*.22f,new int[]{Color.WHITE,Color.rgb(75,180,255),Color.rgb(0,78,190)},null,Shader.TileMode.CLAMP));c.drawCircle(sx1,sy1,r*.12f,p);p.setShader(null);
-  p.setShader(new RadialGradient(sx2-r*.04f,sy2-r*.05f,r*.22f,new int[]{Color.WHITE,Color.rgb(75,180,255),Color.rgb(0,78,190)},null,Shader.TileMode.CLAMP));c.drawCircle(sx2,sy2,r*.12f,p);p.setShader(null);
-  p.setShader(new RadialGradient(sx3-r*.04f,sy3-r*.05f,r*.22f,new int[]{Color.WHITE,Color.rgb(75,180,255),Color.rgb(0,78,190)},null,Shader.TileMode.CLAMP));c.drawCircle(sx3,sy3,r*.105f,p);p.setShader(null);
+  Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);float phase=0;boolean animating=false;Handler anim=new Handler(Looper.getMainLooper());Runnable tick=new Runnable(){public void run(){if(!animating)return;phase+=.018f;invalidate();anim.postDelayed(this,32);}};
+  NetworkMark(int size){super(MainActivity.this);setLayerType(View.LAYER_TYPE_SOFTWARE,null);}
+  void startAnimation(){if(!animating){animating=true;anim.post(tick);}} void stopAnimation(){animating=false;anim.removeCallbacks(tick);}
+  protected void onAttachedToWindow(){super.onAttachedToWindow();if(getWindowVisibility()==View.VISIBLE)startAnimation();}
+  protected void onWindowVisibilityChanged(int v){super.onWindowVisibilityChanged(v);if(v==View.VISIBLE)startAnimation();else stopAnimation();}
+  protected void onDraw(Canvas c){super.onDraw(c);float x=getWidth()/2f,y=getHeight()/2f,r=Math.min(getWidth(),getHeight())*.34f;if(r<=0)return;
+   p.setStyle(Paint.Style.FILL);p.setShader(new RadialGradient(x,y,r*2.15f,new int[]{Color.argb(105,0,157,255),Color.argb(28,0,93,210),Color.TRANSPARENT},null,Shader.TileMode.CLAMP));c.drawCircle(x,y,r*2.15f,p);p.setShader(null);
+   c.save();c.rotate(-24,x,y);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(Math.max(dp(1),r*.018f));p.setColor(Color.argb(105,89,185,255));c.drawOval(x-r*1.35f,y-r*.50f,x+r*1.35f,y+r*.50f,p);p.setStrokeWidth(Math.max(dp(.7f),r*.009f));p.setColor(Color.argb(45,117,205,255));c.drawOval(x-r*1.45f,y-r*.63f,x+r*1.45f,y+r*.63f,p);c.restore();
+   float a=phase,sx1=x+(float)Math.cos(a)*r*1.22f,sy1=y+(float)Math.sin(a)*r*.46f,sx2=x+(float)Math.cos(a+Math.PI)*r*1.22f,sy2=y+(float)Math.sin(a+Math.PI)*r*.46f;
+   p.setStyle(Paint.Style.FILL);p.setColor(Color.argb(70,30,166,255));c.drawCircle(sx1,sy1,r*.21f,p);c.drawCircle(sx2,sy2,r*.21f,p);
+   p.setShader(new RadialGradient(x-r*.22f,y-r*.28f,r*.92f,new int[]{Color.rgb(224,249,255),Color.rgb(88,194,255),Color.rgb(12,111,221),Color.rgb(3,34,105)},new float[]{0f,.22f,.66f,1f},Shader.TileMode.CLAMP));c.drawCircle(x,y,r*.57f,p);p.setShader(null);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(Math.max(dp(1),r*.018f));p.setColor(Color.argb(125,188,235,255));c.drawCircle(x,y,r*.57f,p);
+   p.setStyle(Paint.Style.FILL);p.setShader(new RadialGradient(sx1-r*.035f,sy1-r*.045f,r*.25f,new int[]{Color.WHITE,Color.rgb(93,198,255),Color.rgb(0,92,205)},null,Shader.TileMode.CLAMP));c.drawCircle(sx1,sy1,r*.17f,p);p.setShader(null);p.setShader(new RadialGradient(sx2-r*.035f,sy2-r*.045f,r*.25f,new int[]{Color.WHITE,Color.rgb(93,198,255),Color.rgb(0,92,205)},null,Shader.TileMode.CLAMP));c.drawCircle(sx2,sy2,r*.17f,p);p.setShader(null);p.setColor(Color.argb(125,220,248,255));c.drawCircle(x-r*.19f,y-r*.25f,r*.09f,p);
+  }
+  protected void onDetachedFromWindow(){stopAnimation();super.onDetachedFromWindow();}
  }
- protected void onDetachedFromWindow(){stopAnimation();super.onDetachedFromWindow();}
+ class NavItem extends TextView{
+  String glyph;Paint ip=new Paint(Paint.ANTI_ALIAS_FLAG);NavItem(String g,String title){super(MainActivity.this);glyph=g;setText(title);setGravity(Gravity.CENTER);setIncludeFontPadding(false);}
+  protected void onDraw(Canvas c){super.onDraw(c);float x=getWidth()/2f,y=dp(12);ip.setColor(getCurrentTextColor());ip.setStyle(Paint.Style.STROKE);ip.setStrokeWidth(dp(1.8f));ip.setStrokeCap(Paint.Cap.ROUND);ip.setStrokeJoin(Paint.Join.ROUND);Path z=new Path();
+   if(glyph.equals("home")){z.moveTo(x-dp(9),y+dp(1));z.lineTo(x,y-dp(8));z.lineTo(x+dp(9),y+dp(1));z.moveTo(x-dp(6),y);z.lineTo(x-dp(6),y+dp(8));z.lineTo(x+dp(6),y+dp(8));z.lineTo(x+dp(6),y);z.moveTo(x-dp(2),y+dp(8));z.lineTo(x-dp(2),y+dp(3));z.lineTo(x+dp(2),y+dp(3));z.lineTo(x+dp(2),y+dp(8));}
+   else if(glyph.equals("chat")){c.drawRoundRect(x-dp(9),y-dp(7),x+dp(9),y+dp(6),dp(3),dp(3),ip);z.moveTo(x-dp(4),y+dp(6));z.lineTo(x-dp(7),y+dp(10));z.lineTo(x+dp(1),y+dp(6));for(int i=0;i<3;i++)c.drawCircle(x-dp(4)+dp(i*4),y,dp(.8f),ip);}
+   else{c.drawCircle(x,y,dp(6),ip);c.drawCircle(x,y,dp(2),ip);for(int i=0;i<8;i++){double a=i*Math.PI/4;c.drawLine(x+(float)Math.cos(a)*dp(8),y+(float)Math.sin(a)*dp(8),x+(float)Math.cos(a)*dp(10),y+(float)Math.sin(a)*dp(10),ip);}}
+   c.drawPath(z,ip);
+  }
+ }
+ class FeatureIcon extends View{
+  String type;Paint q=new Paint(Paint.ANTI_ALIAS_FLAG);FeatureIcon(String name){super(MainActivity.this);type=name;setLayerType(View.LAYER_TYPE_SOFTWARE,null);}
+  protected void onDraw(Canvas c){float w=getWidth(),h=getHeight(),cx=w/2,cy=h/2;q.setStyle(Paint.Style.FILL);q.setColor(Color.argb(210,13,39,65));c.drawRoundRect(0,0,w,h,dp(15),dp(15),q);q.setStyle(Paint.Style.STROKE);q.setStrokeWidth(dp(1));q.setColor(Color.argb(100,67,173,230));c.drawRoundRect(dp(1),dp(1),w-dp(1),h-dp(1),dp(15),dp(15),q);q.setColor(cyan);q.setStrokeWidth(dp(1.8f));q.setStrokeCap(Paint.Cap.ROUND);q.setStrokeJoin(Paint.Join.ROUND);Path z=new Path();
+   if(type.contains("♫")){z.moveTo(cx+dp(4),cy-dp(9));z.lineTo(cx+dp(4),cy+dp(3));z.quadTo(cx+dp(4),cy+dp(9),cx-dp(2),cy+dp(8));z.quadTo(cx-dp(7),cy+dp(7),cx-dp(5),cy+dp(3));z.quadTo(cx-dp(3),cy+dp(1),cx+dp(4),cy+dp(3));z.moveTo(cx+dp(4),cy-dp(9));z.lineTo(cx+dp(10),cy-dp(7));c.drawPath(z,q);}
+   else if(type.contains("▦")||type.contains("⌘")){for(int a=-1;a<=1;a++)for(int b=-1;b<=1;b++)c.drawRoundRect(cx+dp(a*7-2.5f),cy+dp(b*7-2.5f),cx+dp(a*7+2.5f),cy+dp(b*7+2.5f),dp(1.5f),dp(1.5f),q);}
+   else if(type.contains("◷")){c.drawCircle(cx,cy,dp(9),q);c.drawLine(cx,cy,cx,cy-dp(5),q);c.drawLine(cx,cy,cx+dp(5),cy+dp(3),q);}
+   else if(type.contains("◉")){c.drawCircle(cx,cy-dp(4),dp(4),q);z.moveTo(cx-dp(10),cy+dp(10));z.quadTo(cx-dp(9),cy+dp(1),cx,cy+dp(1));z.quadTo(cx+dp(9),cy+dp(1),cx+dp(10),cy+dp(10));c.drawPath(z,q);}
+   else if(type.contains("∞")){z.moveTo(cx,cy);z.cubicTo(cx-dp(11),cy-dp(12),cx-dp(13),cy+dp(9),cx-dp(4),cy+dp(8));z.cubicTo(cx+dp(2),cy+dp(7),cx+dp(7),cy-dp(8),cx+dp(11),cy-dp(5));z.cubicTo(cx+dp(18),cy+dp(1),cx+dp(8),cy+dp(13),cx,cy);c.drawPath(z,q);}
+   else if(type.contains("Aa")){q.setStyle(Paint.Style.FILL);q.setTypeface(Typeface.create("sans-serif",Typeface.BOLD));q.setTextSize(dp(17));c.drawText("A",cx-dp(11),cy+dp(6),q);q.setTextSize(dp(12));c.drawText("a",cx+dp(2),cy+dp(6),q);}
+   else if(type.contains("✧")||type.contains("✦")){z.moveTo(cx,cy-dp(11));z.lineTo(cx+dp(3),cy-dp(3));z.lineTo(cx+dp(11),cy);z.lineTo(cx+dp(3),cy+dp(3));z.lineTo(cx,cy+dp(11));z.lineTo(cx-dp(3),cy+dp(3));z.lineTo(cx-dp(11),cy);z.lineTo(cx-dp(3),cy-dp(3));z.close();c.drawPath(z,q);c.drawCircle(cx,cy,dp(2),q);}
+   else if(type.contains("☼")){c.drawCircle(cx,cy,dp(6),q);for(int i=0;i<8;i++){double a=i*Math.PI/4;c.drawLine(cx+(float)Math.cos(a)*dp(9),cy+(float)Math.sin(a)*dp(9),cx+(float)Math.cos(a)*dp(12),cy+(float)Math.sin(a)*dp(12),q);}}
+   else if(type.contains("▤")){c.drawRoundRect(cx-dp(9),cy-dp(11),cx+dp(9),cy+dp(11),dp(2),dp(2),q);for(int i=-1;i<=1;i++)c.drawLine(cx-dp(5),cy+dp(i*5),cx+dp(5),cy+dp(i*5),q);}
+   else if(type.contains("☎")){z.moveTo(cx-dp(8),cy-dp(9));z.quadTo(cx-dp(12),cy-dp(6),cx-dp(7),cy+dp(2));z.quadTo(cx-dp(2),cy+dp(10),cx+dp(7),cy+dp(8));z.lineTo(cx+dp(10),cy+dp(4));z.lineTo(cx+dp(5),cy);z.lineTo(cx+dp(2),cy+dp(3));z.quadTo(cx-dp(2),cy+dp(1),cx-dp(3),cy-dp(3));z.lineTo(cx,cy-dp(6));z.lineTo(cx-dp(5),cy-dp(11));z.close();c.drawPath(z,q);}
+   else if(type.contains("◇")){z.moveTo(cx,cy-dp(11));z.lineTo(cx+dp(9),cy-dp(7));z.lineTo(cx+dp(8),cy+dp(3));z.quadTo(cx+dp(5),cy+dp(9),cx,cy+dp(12));z.quadTo(cx-dp(5),cy+dp(9),cx-dp(8),cy+dp(3));z.lineTo(cx-dp(9),cy-dp(7));z.close();c.drawPath(z,q);}
+   else if(type.contains("☷")){for(int i=-1;i<=1;i++){float yy=cy+dp(i*6);c.drawCircle(cx-dp(9),yy,dp(1),q);c.drawLine(cx-dp(5),yy,cx+dp(9),yy,q);}}
+   else if(type.contains("ⓘ")){c.drawCircle(cx,cy,dp(10),q);q.setStyle(Paint.Style.FILL);c.drawCircle(cx,cy-dp(5),dp(1.2f),q);q.setStyle(Paint.Style.STROKE);c.drawLine(cx,cy-dp(1),cx,cy+dp(6),q);}
+   else if(type.contains("⚙")){c.drawCircle(cx,cy,dp(7),q);c.drawCircle(cx,cy,dp(2.5f),q);for(int i=0;i<8;i++){double a=i*Math.PI/4;c.drawLine(cx+(float)Math.cos(a)*dp(9),cy+(float)Math.sin(a)*dp(9),cx+(float)Math.cos(a)*dp(12),cy+(float)Math.sin(a)*dp(12),q);}}
+   else{z.moveTo(cx,cy-dp(10));z.lineTo(cx+dp(3),cy-dp(3));z.lineTo(cx+dp(10),cy);z.lineTo(cx+dp(3),cy+dp(3));z.lineTo(cx,cy+dp(10));z.lineTo(cx-dp(3),cy+dp(3));z.lineTo(cx-dp(10),cy);z.lineTo(cx-dp(3),cy-dp(3));z.close();c.drawPath(z,q);}
+  }
  }
  class ElectronBackgroundDrawable extends android.graphics.drawable.Drawable{
  final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);float time=0;boolean scheduled=false;
@@ -259,12 +280,30 @@ public class MainActivity extends Activity {
  public void setColorFilter(android.graphics.ColorFilter filter){}
  public int getOpacity(){return android.graphics.PixelFormat.OPAQUE;}
 }
+ class VayrisHeadView extends View{
+  final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);float phase=0;boolean running=false;final Handler h=new Handler(Looper.getMainLooper());final Runnable frame=new Runnable(){public void run(){if(!running)return;phase+=.055f;invalidate();h.postDelayed(this,32);}};
+  VayrisHeadView(){super(MainActivity.this);setLayerType(View.LAYER_TYPE_SOFTWARE,null);}
+  protected void onAttachedToWindow(){super.onAttachedToWindow();running=true;h.post(frame);}
+  protected void onDetachedFromWindow(){running=false;h.removeCallbacks(frame);super.onDetachedFromWindow();}
+  protected void onDraw(Canvas c){super.onDraw(c);float x=getWidth()/2f,y=getHeight()/2f,unit=Math.min(getWidth(),getHeight())/250f;c.save();c.scale(unit,unit,x,y);float pulse=.72f+.28f*(float)Math.sin(phase);
+   p.setStyle(Paint.Style.FILL);p.setShader(new RadialGradient(x,y,112,new int[]{Color.argb((int)(125*pulse),0,173,255),Color.argb(35,0,98,220),Color.TRANSPARENT},null,Shader.TileMode.CLAMP));c.drawCircle(x,y,112,p);p.setShader(null);
+   Path helmet=new Path();helmet.moveTo(x,y-91);helmet.cubicTo(x-54,y-94,x-78,y-58,x-75,y-9);helmet.cubicTo(x-72,y+43,x-49,y+76,x,y+88);helmet.cubicTo(x+49,y+76,x+72,y+43,x+75,y-9);helmet.cubicTo(x+78,y-58,x+54,y-94,x,y-91);helmet.close();
+   p.setStyle(Paint.Style.FILL);p.setShader(new LinearGradient(x-70,y-80,x+70,y+80,new int[]{Color.rgb(13,49,82),Color.rgb(4,17,37),Color.rgb(8,37,67)},null,Shader.TileMode.CLAMP));c.drawPath(helmet,p);p.setShader(null);
+   p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(3.2f);p.setColor(Color.argb((int)(210*pulse),64,207,255));p.setShadowLayer(18,0,0,Color.rgb(0,167,255));c.drawPath(helmet,p);p.clearShadowLayer();
+   Path visor=new Path();visor.moveTo(x-55,y-26);visor.quadTo(x,y-52,x+55,y-26);visor.lineTo(x+45,y+15);visor.quadTo(x,y+34,x-45,y+15);visor.close();p.setStyle(Paint.Style.FILL);p.setColor(Color.rgb(2,10,25));c.drawPath(visor,p);
+   p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(2.2f);p.setColor(Color.argb(220,57,202,255));p.setShadowLayer(12,0,0,Color.rgb(0,166,255));c.drawPath(visor,p);p.clearShadowLayer();
+   p.setStyle(Paint.Style.FILL);p.setShader(new RadialGradient(x-24,y-5,16,new int[]{Color.WHITE,Color.rgb(55,217,255),Color.rgb(0,116,230)},null,Shader.TileMode.CLAMP));c.drawCircle(x-24,y-5,7*pulse,p);p.setShader(null);p.setShader(new RadialGradient(x+24,y-5,16,new int[]{Color.WHITE,Color.rgb(55,217,255),Color.rgb(0,116,230)},null,Shader.TileMode.CLAMP));c.drawCircle(x+24,y-5,7*pulse,p);p.setShader(null);
+   p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(2);p.setColor(Color.argb(190,93,222,255));c.drawLine(x-20,y+48,x+20,y+48,p);c.drawLine(x-12,y+57,x+12,y+57,p);c.drawLine(x-66,y+5,x-80,y+27,p);c.drawLine(x+66,y+5,x+80,y+27,p);
+   p.setColor(Color.argb((int)(110*pulse),160,240,255));float scan=y-52+(phase%2.1f)/2.1f*108;c.drawLine(x-45,scan,x+45,scan,p);c.restore();
+  }
+ }
  class IconButton extends View{
   String kind;Paint p=new Paint(3);boolean accent=false;IconButton(String k){super(MainActivity.this);kind=k;setLayerType(View.LAYER_TYPE_SOFTWARE,null);}
   void setAccent(boolean v){accent=v;invalidate();}
   protected void onDraw(Canvas c){super.onDraw(c);float w=getWidth(),h=getHeight(),cx=w/2,cy=h/2;float r=Math.min(w,h)*.46f;p.setStyle(Paint.Style.FILL);p.setColor(accent?Color.rgb(0,195,228):Color.rgb(25,40,57));c.drawRoundRect(0,0,w,h,dp(14),dp(14),p);p.setColor(accent?Color.rgb(4,22,34):cyan);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(dp(1.8f));p.setStrokeCap(Paint.Cap.ROUND);p.setStrokeJoin(Paint.Join.ROUND);
    Path path=new Path();
-   if(kind.equals("settings")){c.drawCircle(cx,cy,dp(7),p);c.drawCircle(cx,cy,dp(2.5f),p);for(int i=0;i<8;i++){double a=i*Math.PI/4;float x1=cx+(float)Math.cos(a)*dp(9),y1=cy+(float)Math.sin(a)*dp(9),x2=cx+(float)Math.cos(a)*dp(12),y2=cy+(float)Math.sin(a)*dp(12);c.drawLine(x1,y1,x2,y2,p);}}
+   if(kind.equals("core")){Path head=new Path();head.moveTo(cx,cy-dp(13));head.cubicTo(cx-dp(10),cy-dp(13),cx-dp(12),cy-dp(4),cx-dp(10),cy+dp(4));head.quadTo(cx-dp(8),cy+dp(13),cx,cy+dp(14));head.quadTo(cx+dp(8),cy+dp(13),cx+dp(10),cy+dp(4));head.cubicTo(cx+dp(12),cy-dp(4),cx+dp(10),cy-dp(13),cx,cy-dp(13));head.close();c.drawPath(head,p);c.drawRoundRect(cx-dp(8),cy-dp(2),cx+dp(8),cy+dp(5),dp(3),dp(3),p);c.drawCircle(cx-dp(4),cy+dp(1),dp(1.2f),p);c.drawCircle(cx+dp(4),cy+dp(1),dp(1.2f),p);path.moveTo(cx-dp(4),cy+dp(9));path.quadTo(cx,cy+dp(12),cx+dp(4),cy+dp(9));c.drawPath(path,p);c.drawLine(cx-dp(13),cy-dp(3),cx-dp(10),cy+dp(4),p);c.drawLine(cx+dp(13),cy-dp(3),cx+dp(10),cy+dp(4),p);}
+   else if(kind.equals("settings")){c.drawCircle(cx,cy,dp(7),p);c.drawCircle(cx,cy,dp(2.5f),p);for(int i=0;i<8;i++){double a=i*Math.PI/4;float x1=cx+(float)Math.cos(a)*dp(9),y1=cy+(float)Math.sin(a)*dp(9),x2=cx+(float)Math.cos(a)*dp(12),y2=cy+(float)Math.sin(a)*dp(12);c.drawLine(x1,y1,x2,y2,p);}}
    else if(kind.equals("mic")){c.drawRoundRect(cx-dp(5),cy-dp(12),cx+dp(5),cy+dp(5),dp(5),dp(5),p);path.moveTo(cx-dp(10),cy);path.quadTo(cx-dp(10),cy+dp(12),cx,cy+dp(12));path.quadTo(cx+dp(10),cy+dp(12),cx+dp(10),cy);c.drawPath(path,p);c.drawLine(cx,cy+dp(12),cx,cy+dp(16),p);c.drawLine(cx-dp(5),cy+dp(16),cx+dp(5),cy+dp(16),p);}
    else if(kind.equals("send")){path.moveTo(cx-dp(10),cy);path.lineTo(cx+dp(10),cy);path.moveTo(cx+dp(2),cy-dp(8));path.lineTo(cx+dp(10),cy);path.lineTo(cx+dp(2),cy+dp(8));c.drawPath(path,p);}
    else if(kind.equals("plus")){c.drawLine(cx-dp(8),cy,cx+dp(8),cy,p);c.drawLine(cx,cy-dp(8),cx,cy+dp(8),p);}
@@ -274,6 +313,8 @@ public class MainActivity extends Activity {
   }
  }
  android.graphics.drawable.GradientDrawable round(int color,int radius){android.graphics.drawable.GradientDrawable d=new android.graphics.drawable.GradientDrawable();d.setColor(color);d.setCornerRadius(dp(radius));return d;}
+ android.graphics.drawable.GradientDrawable neonComposer(){android.graphics.drawable.GradientDrawable d=new android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TL_BR,new int[]{Color.rgb(8,28,48),Color.rgb(5,15,30),Color.rgb(11,24,44)});d.setCornerRadius(dp(28));d.setStroke((int)dp(1.4f),Color.argb(220,0,190,255));return d;}
+ android.graphics.drawable.GradientDrawable neonBubble(boolean user){android.graphics.drawable.GradientDrawable d=new android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TL_BR,user?new int[]{Color.rgb(11,67,103),Color.rgb(12,39,68)}:new int[]{Color.rgb(8,23,41),Color.rgb(6,16,30)});d.setCornerRadius(dp(18));d.setStroke((int)dp(1),user?Color.argb(175,0,190,255):Color.argb(90,65,161,205));return d;}
  float dp(float x){return x*getResources().getDisplayMetrics().density;}
  float accentHue(){int v=prefs==null?0:prefs.getInt("accent_choice",0);return v==1?270f:(v==2?150f:190f);}
  void updateTelemetry(){try{
@@ -289,7 +330,6 @@ public class MainActivity extends Activity {
  void updateModeStatus(){if(status!=null)status.setText("النظام شغّال  •  وضع "+modeArabic());}
  boolean switchModeCommand(String raw){
   String q=raw.toLowerCase(Locale.ROOT).replace("أ","ا").replace("إ","ا").replace("آ","ا").replace("ة","ه").trim();
-  if(!q.startsWith("فايرس")&&!q.startsWith("vayris")&&!q.startsWith("وضع ")&&!q.startsWith("مود "))return false;
   if(!(q.contains("وضع")||q.contains("مود")||q.contains("mode")))return false;
   String m=null;
   if(q.contains("توني")||q.contains("tony")||q.contains("عام"))m="TONY";
@@ -305,7 +345,7 @@ public class MainActivity extends Activity {
  void showThinking(){thinkingFrame=0;LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER_VERTICAL);row.setPadding(0,12,0,12);thinkingView=label("فايرس بيحلل طلبك",12,Color.rgb(0,210,236));thinkingView.setPadding(12,8,12,8);thinkingView.setBackground(round(Color.rgb(17,29,43),15));row.addView(thinkingView);messages.addView(row);thinkingAnim=new Runnable(){public void run(){if(thinkingView==null)return;thinkingFrame=(thinkingFrame+1)%4;String dots=thinkingFrame==0?"":thinkingFrame==1?".":thinkingFrame==2?"..":"...";thinkingView.setText("فايرس بيحلل طلبك"+dots);uiHandler.postDelayed(this,300);}};uiHandler.postDelayed(thinkingAnim,120);scroll.post(()->scroll.fullScroll(View.FOCUS_DOWN));}
  void removeThinking(){if(thinkingAnim!=null)uiHandler.removeCallbacks(thinkingAnim);if(thinkingView!=null){((android.view.ViewGroup)thinkingView.getParent()).removeView(thinkingView);thinkingView=null;}}
  void renderHistory(){messages.removeAllViews();for(int i=0;i<history.length();i++){JSONObject o=history.optJSONObject(i);if(o!=null)addBubble(o.optString("role"),o.optString("content"));}scroll.post(()->scroll.fullScroll(View.FOCUS_DOWN));}
- void addBubble(String role,String content){boolean user="user".equals(role);LinearLayout line=new LinearLayout(this);line.setGravity(user?Gravity.RIGHT:Gravity.LEFT);line.setPadding(0,5,0,5);if(!user){View badge=new NetworkMark(30);LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams((int)dp(36),(int)dp(36));bp.setMargins(0,2,(int)dp(8),0);line.addView(badge,bp);}TextView t=label(content,15,Color.rgb(233,240,247));t.setLineSpacing((int)dp(3),1.0f);t.setPadding((int)dp(15),(int)dp(12),(int)dp(15),(int)dp(12));t.setMaxWidth((int)(getResources().getDisplayMetrics().widthPixels*.79f));t.setBackground(round(user?Color.rgb(30,48,67):Color.rgb(16,26,39),18));t.setOnLongClickListener(v->{android.content.ClipboardManager clipboard=(android.content.ClipboardManager)getSystemService(CLIPBOARD_SERVICE);if(clipboard!=null){clipboard.setPrimaryClip(ClipData.newPlainText(user?"رسالتك":"رد VAYRIS",content));Toast.makeText(this,"تم نسخ الرسالة.",Toast.LENGTH_SHORT).show();}return true;});LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-2,-2);lp.setMargins(0,2,0,2);line.addView(t,lp);messages.addView(line,new LinearLayout.LayoutParams(-1,-2));}
+ void addBubble(String role,String content){boolean user="user".equals(role);LinearLayout line=new LinearLayout(this);line.setGravity(user?Gravity.RIGHT:Gravity.LEFT);line.setPadding(0,5,0,5);if(!user){View badge=new NetworkMark(30);LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams((int)dp(36),(int)dp(36));bp.setMargins(0,2,(int)dp(8),0);line.addView(badge,bp);}TextView t=label(content,15,Color.rgb(233,240,247));t.setLineSpacing((int)dp(3),1.0f);t.setPadding((int)dp(15),(int)dp(12),(int)dp(15),(int)dp(12));t.setMaxWidth((int)(getResources().getDisplayMetrics().widthPixels*.79f));t.setBackground(neonBubble(user));t.setElevation(dp(3));t.setOnLongClickListener(v->{android.content.ClipboardManager clipboard=(android.content.ClipboardManager)getSystemService(CLIPBOARD_SERVICE);if(clipboard!=null){clipboard.setPrimaryClip(ClipData.newPlainText(user?"رسالتك":"رد VAYRIS",content));Toast.makeText(this,"تم نسخ الرسالة.",Toast.LENGTH_SHORT).show();}return true;});LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-2,-2);lp.setMargins(0,2,0,2);line.addView(t,lp);messages.addView(line,new LinearLayout.LayoutParams(-1,-2));}
  void addMessage(String role,String content){try{JSONObject o=new JSONObject();o.put("role",role);o.put("content",content);history.put(o);if("user".equals(role))updateChatTitle(content);if(history.length()==1&&messages!=null)messages.removeAllViews();while(history.length()>40){JSONArray n=new JSONArray();for(int i=1;i<history.length();i++)n.put(history.get(i));history=n;}saveHistory();addBubble(role,content);if("assistant".equals(role)&&speakNextReply){speakNextReply=false;speak(content);}scroll.post(()->scroll.fullScroll(View.FOCUS_DOWN));}catch(Exception ignored){}}
  void saveHistory(){if(prefs.getBoolean("history_enabled",true)){prefs.edit().putString("history_"+activeChatId,history.toString()).apply();if("default".equals(activeChatId))prefs.edit().putString("history",history.toString()).apply();}else prefs.edit().remove("history_"+activeChatId).remove("history").apply();}
  void loadHistory(){if(!prefs.getBoolean("history_enabled",true)){history=new JSONArray();return;}String raw=prefs.getString("history_"+activeChatId,"default".equals(activeChatId)?prefs.getString("history","[]"):"[]");try{history=new JSONArray(raw);}catch(Exception e){history=new JSONArray();}}
@@ -333,8 +373,8 @@ public class MainActivity extends Activity {
   void showChatItemActions(String id,String title){new AlertDialog.Builder(this).setTitle(title).setItems(new String[]{"إعادة تسمية","حذف المحادثة"},(d,w)->{if(w==0)renameChat(id,title);else deleteChat(id,title);}).show();}
  void renameChat(String id,String oldTitle){EditText field=new EditText(this);field.setSingleLine(true);field.setText(oldTitle);field.setSelectAllOnFocus(true);new AlertDialog.Builder(this).setTitle("إعادة تسمية المحادثة").setView(field).setNegativeButton("إلغاء",null).setPositiveButton("حفظ",(d,w)->{String name=field.getText().toString().trim();if(name.isEmpty())return;for(int i=0;i<chatIndex.length();i++){JSONObject o=chatIndex.optJSONObject(i);if(o!=null&&id.equals(o.optString("id"))){try{o.put("title",name);}catch(Exception ignored){}break;}}saveChatIndex();if(id.equals(activeChatId)&&"chat".equals(currentTab))switchTab("chat");showChatDrawer();}).show();}
  void deleteChat(String id,String title){new AlertDialog.Builder(this).setTitle("حذف المحادثة؟").setMessage("سيتم حذف سجل «"+title+"» من هذا الجهاز.").setNegativeButton("إلغاء",null).setPositiveButton("حذف",(d,w)->{for(int i=chatIndex.length()-1;i>=0;i--){JSONObject o=chatIndex.optJSONObject(i);if(o!=null&&id.equals(o.optString("id")))chatIndex.remove(i);}prefs.edit().remove("history_"+id).apply();if(chatIndex.length()==0){try{JSONObject fresh=new JSONObject();fresh.put("id","default");fresh.put("title","محادثة جديدة");fresh.put("updated",System.currentTimeMillis());chatIndex.put(fresh);}catch(Exception ignored){}}if(id.equals(activeChatId)){JSONObject next=chatIndex.optJSONObject(chatIndex.length()-1);activeChatId=next==null?"default":next.optString("id","default");prefs.edit().putString("active_chat_id",activeChatId).apply();loadHistory();}saveChatIndex();if("chat".equals(currentTab))switchTab("chat");showChatDrawer();}).show();}
- void showComposerTools(){String[] items={"تذكير جديد","اختيار وضع المحادثة","سجل المحادثات","تعليمات الشخصية","التطبيقات المتصلة"};new AlertDialog.Builder(this).setTitle("أدوات فايرس").setItems(items,(d,w)->{if(w==0)reminderDialog();else if(w==1)showModePicker();else if(w==2)showChatDrawer();else if(w==3){switchTab("settings");showSettingDetail("personality");}else{switchTab("settings");showSettingDetail("integrations");}}).show();}
- void showChatTools(){String[] items={"تعليمات الشخصية","اختيار الوضع","مشاركة المحادثة","إعدادات فايرس"};new AlertDialog.Builder(this).setTitle("أدوات المحادثة").setItems(items,(d,w)->{if(w==0){switchTab("settings");showSettingDetail("personality");}else if(w==1)showModePicker();else if(w==2)shareCurrentChat();else switchTab("settings");}).show();}
+ void showComposerTools(){String[] items={"تذكير جديد","سجل المحادثات","تعليمات الشخصية","التطبيقات المتصلة"};new AlertDialog.Builder(this).setTitle("أدوات فايرس").setItems(items,(d,w)->{if(w==0)reminderDialog();else if(w==1)showChatDrawer();else if(w==2){switchTab("settings");showSettingDetail("personality");}else{switchTab("settings");showSettingDetail("integrations");}}).show();}
+ void showChatTools(){String[] items={"تعليمات الشخصية","مشاركة المحادثة","إعدادات فايرس"};new AlertDialog.Builder(this).setTitle("أدوات المحادثة").setItems(items,(d,w)->{if(w==0){switchTab("settings");showSettingDetail("personality");}else if(w==1)shareCurrentChat();else switchTab("settings");}).show();}
  void shareCurrentChat(){StringBuilder out=new StringBuilder("VAYRIS — ").append(currentChatTitle()).append("\n\n");for(int i=0;i<history.length();i++){JSONObject item=history.optJSONObject(i);if(item==null)continue;String role=item.optString("role","assistant");out.append(role.equals("user")?"أنت: ":"VAYRIS: ").append(item.optString("content","")).append("\n\n");}if(history.length()==0){Toast.makeText(this,"المحادثة فارغة.",Toast.LENGTH_SHORT).show();return;}Intent share=new Intent(Intent.ACTION_SEND);share.setType("text/plain");share.putExtra(Intent.EXTRA_SUBJECT,"محادثة VAYRIS — "+currentChatTitle());share.putExtra(Intent.EXTRA_TEXT,out.toString());startActivity(Intent.createChooser(share,"مشاركة المحادثة"));}
  void showModePicker(){new AlertDialog.Builder(this).setTitle("اختار وضع المحادثة").setItems(new String[]{"عام","إنترنت","بدون إنترنت","دراسة","مطور","تركيز"},(d,w)->{activeMode=modes[w];prefs.edit().putString("mode",activeMode).apply();updateModeStatus();if("chat".equals(currentTab))switchTab("chat");}).show();}
  void updateChatTitle(String message){if(history.length()>1)return;String title=message.trim().replaceAll("\\s+"," ");if(title.length()>28)title=title.substring(0,28)+"…";try{for(int i=0;i<chatIndex.length();i++){JSONObject o=chatIndex.optJSONObject(i);if(o!=null&&activeChatId.equals(o.optString("id"))){o.put("title",title);o.put("updated",System.currentTimeMillis());saveChatIndex();break;}}}catch(Exception ignored){}}
@@ -606,7 +646,7 @@ void placePendingCall(){
  }
  String normalizeAppQuery(String value){
   String n=normalizeArabic(value).replaceAll("^(please |the |my |app |application )+","").trim();
-  n=n.replaceAll("^(تطبيق |برنامج )+","").replaceAll(" (app|application|program|تطبيق|الابلكيشن|ابلكيشن)$","").trim();
+  n=n.replaceAll("^(ال)?(تطبيق|برنامج|ابلكيشن) +","").replaceAll(" (app|application|program|تطبيق|الابلكيشن|ابلكيشن)$","").trim();
   return n;
  }
  String[][] appAliases(){
@@ -670,7 +710,7 @@ void placePendingCall(){
   for(String[] group:appAliases()){
    for(int i=0;i<group.length-1;i++){
     String alias=normalizeAppQuery(group[i]);
-    if(!alias.isEmpty()&&target.equals(alias)){
+    if(!alias.isEmpty()&&(target.equals(alias)||appMatchScore(target,alias)>=90)){
      String pkg=group[group.length-1];
      if(pkg.startsWith("com.")||pkg.startsWith("org.")||pkg.startsWith("ai.")||pkg.startsWith("so.")){
       Intent launch=getPackageManager().getLaunchIntentForPackage(pkg);
@@ -722,8 +762,9 @@ void placePendingCall(){
   if(installed.startsWith(wanted+" ")||wanted.startsWith(installed+" "))return 94;
   String compactWanted=wanted.replace(" ",""),compactInstalled=installed.replace(" ","");
   if(compactWanted.equals(compactInstalled))return 98;
-  if(compactWanted.length()>=6&&compactInstalled.startsWith(compactWanted))return 91;
-  if(Math.min(compactWanted.length(),compactInstalled.length())>=5&&Math.abs(compactWanted.length()-compactInstalled.length())<=1&&editDistance(compactWanted,compactInstalled)<=1)return 90;
+  if(compactWanted.length()>=4&&compactInstalled.startsWith(compactWanted))return 91;
+  if(Math.min(compactWanted.length(),compactInstalled.length())>=4&&Math.abs(compactWanted.length()-compactInstalled.length())<=2&&editDistance(compactWanted,compactInstalled)<=2)return 90;
+  String[] wa=wanted.split(" "),ia=installed.split(" ");int common=0,meaningful=0;for(String w:wa){if(w.length()<3)continue;meaningful++;for(String v:ia)if(w.equals(v)||(Math.min(w.length(),v.length())>=4&&editDistance(w,v)<=1)){common++;break;}}if(meaningful>0&&common>=meaningful)return 90;
   return 0;
  }
 
