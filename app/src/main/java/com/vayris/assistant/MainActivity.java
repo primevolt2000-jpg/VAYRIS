@@ -338,7 +338,7 @@ public class MainActivity extends Activity {
  void shareCurrentChat(){StringBuilder out=new StringBuilder("VAYRIS — ").append(currentChatTitle()).append("\n\n");for(int i=0;i<history.length();i++){JSONObject item=history.optJSONObject(i);if(item==null)continue;String role=item.optString("role","assistant");out.append(role.equals("user")?"أنت: ":"VAYRIS: ").append(item.optString("content","")).append("\n\n");}if(history.length()==0){Toast.makeText(this,"المحادثة فارغة.",Toast.LENGTH_SHORT).show();return;}Intent share=new Intent(Intent.ACTION_SEND);share.setType("text/plain");share.putExtra(Intent.EXTRA_SUBJECT,"محادثة VAYRIS — "+currentChatTitle());share.putExtra(Intent.EXTRA_TEXT,out.toString());startActivity(Intent.createChooser(share,"مشاركة المحادثة"));}
  void showModePicker(){new AlertDialog.Builder(this).setTitle("اختار وضع المحادثة").setItems(new String[]{"عام","إنترنت","بدون إنترنت","دراسة","مطور","تركيز"},(d,w)->{activeMode=modes[w];prefs.edit().putString("mode",activeMode).apply();updateModeStatus();if("chat".equals(currentTab))switchTab("chat");}).show();}
  void updateChatTitle(String message){if(history.length()>1)return;String title=message.trim().replaceAll("\\s+"," ");if(title.length()>28)title=title.substring(0,28)+"…";try{for(int i=0;i<chatIndex.length();i++){JSONObject o=chatIndex.optJSONObject(i);if(o!=null&&activeChatId.equals(o.optString("id"))){o.put("title",title);o.put("updated",System.currentTimeMillis());saveChatIndex();break;}}}catch(Exception ignored){}}
- void sendMessage(){if(busy)return;String pending=input.getText().toString().trim();if(pending.isEmpty())return;input.setText("");((InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(input.getWindowToken(),0);addMessage("user",pending);busy=true;showThinking();uiHandler.postDelayed(()->{removeThinking();processMessage(pending);busy=false;},520);}
+ void sendMessage(){if(busy)return;String pending=input.getText().toString().trim();if(pending.isEmpty())return;input.setText("");((InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(input.getWindowToken(),0);addMessage("user",pending);busy=true;showThinking();uiHandler.postDelayed(()->{removeThinking();processMessage(pending);busy=false;},90);}
  void processMessage(String s){if(s.isEmpty())return;s=cleanCommand(s);if(pendingComposeContact!=null){String who=pendingComposeContact;boolean wa=pendingComposeWhatsapp;pendingComposeContact=null;pendingComposeWhatsapp=false;openMessageForContact(who,s,wa);return;}if(pendingCallNumber!=null||pendingConfirmBody!=null){String decision=normalizeArabic(s);if(decision.matches("(اكد|موافق|تمام|نفذ|نفذي|ابدا|ايوه|اه|yes|confirm|نفذ الامر)")){confirmPendingAction();return;}if(decision.matches("(الغاء|الغي|لا|مش موافق|وقف|cancel|no)")){cancelPendingAction();return;}addMessage("assistant","مستني تأكيدك على الإجراء الحالي. قول «أكد» للتأكيد أو «إلغاء» للإلغاء.");return;}if(switchModeCommand(s))return;String q=normalizeArabic(s);if(q.contains("فعل التحكم بالتطبيقات")||q.contains("اعدادات التحكم بالتطبيقات")){startActivity(new Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS));addMessage("assistant","فتحت إعدادات إمكانية الوصول. اختار VAYRIS وفعّل الخدمة.");return;}if(handleAccessibilityCommand(s,q))return;if(handleMusicCommand(s,q))return;if(handleCallCommand(s,q))return;if(handleComposeMessage(s,q))return;
   if(q.equals("مساعده")||q.equals("help")||q.contains("الاوامر")||q.contains("تقدر تعمل ايه")){switchTab("settings");showSettingDetail("commands");return;}
   if(q.contains("وقف الاستماع")||q.contains("اقفل الصوت")||q.contains("اسكت يا فايرس")||q.contains("بطل تسمع")){stopVoice();addMessage("assistant","تمام، وقفت الاستماع الصوتي.");return;}
@@ -361,7 +361,7 @@ public class MainActivity extends Activity {
   if(tryNaturalAppLaunch(q))return;
   if(isLaunchRequest(q)){
    String name=q;
-   String[] prefixes={"ممكن تفتحلي ","ممكن تفتح ","ممكن تشغل ","تفتحلي ","تفتح ","تشغل ","افتحلي ","افتح ","شغللي ","شغلي ","شغل ","شغلّي ","روح على ","روح ","ادخل على ","ادخل ","هاتلي ","هات ","عايز افتح ","عاوز افتح ","نفسي افتح ","عايز اشغل ","عاوز اشغل ","عايز اشغللي ","ادخلني ","دخلني ","تدخلني ","خدني ","روحلي ","اروح على ","اروح ","عايز اروح ","عاوز اروح ","نفسي اروح "};
+   String[] prefixes={"please open the ","please open ","open the ","open ","please launch ","launch the ","launch ","start the ","start ","run the ","run ","take me to ","can you open ","could you open ","can you launch ","could you launch ","abre ","abrir ","ouvre ","ouvrir ","oeffne ","öffne ","starte ","starten ","iniciar ","apri ","ac ","открой ","запусти ","打开 ","打开应用 ","開いて ","ممكن تفتحلي ","ممكن تفتح ","ممكن تشغل ","تفتحلي ","تفتح ","تشغل ","افتحلي ","افتح ","شغللي ","شغلي ","شغل ","شغلّي ","روح على ","روح ","ادخل على ","ادخل ","هاتلي ","هات ","عايز افتح ","عاوز افتح ","نفسي افتح ","عايز اشغل ","عاوز اشغل ","عايز اشغللي ","ادخلني ","دخلني ","تدخلني ","خدني ","روحلي ","اروح على ","اروح ","عايز اروح ","عاوز اروح ","نفسي اروح "};
    for(String prefix:prefixes){if(name.startsWith(prefix)){name=name.substring(prefix.length()).trim();break;}}
    if(name.startsWith("تطبيق "))name=name.substring(7).trim();
    if(name.isEmpty()){addMessage("assistant","عايز تفتح أنهي تطبيق؟");return;}
@@ -599,18 +599,134 @@ void placePendingCall(){
  }
  String cleanCommand(String s){String q=s.trim().replaceAll("^[،,.!؟\\s]+|[،,.!؟\\s]+$","");q=q.replaceFirst("(?i)^(يا\\s+)?(?:فايرس|vayris)[،,:\\s]+","");String n=normalizeArabic(q);String[] fillers={"انا عايز ","انا عاوز ","انا عاوزه ","انا محتاج ","طب ","طيب ","بص ","معلش ","ياريت ","يا ريت ","ممكن ","لو سمحت ","من فضلك ","عايز ","عاوز ","عاوزه ","نفسي ","تقدر ","ينفع ","عايزك ","عاوزك ","لو تقدر ","محتاج ","محتاجك ","ينفعلي "};boolean changed=true;while(changed){changed=false;for(String f:fillers)if(n.startsWith(normalizeArabic(f))){n=n.substring(normalizeArabic(f).length()).trim();changed=true;break;}}return n;}
  String normalizeArabic(String s){return s.toLowerCase(Locale.ROOT).replace("أ","ا").replace("إ","ا").replace("آ","ا").replace("ة","ه").replace("ى","ي").replaceAll("[ًٌٍَُِّْـ]","").replaceAll("[^\\p{L}\\p{N} ]"," ").replaceAll("\\s+"," ").trim();}
- boolean isLaunchRequest(String q){String[] p={"افتحلي ","افتح ","افتحي ","فتحلي ","ممكن تفتحلي ","ممكن تفتح ","ممكن تشغل ","تفتحلي ","تفتح ","تشغل ","شغللي ","شغلي ","شغل ","شغّل ","وديني ","روح على ","روح ","ادخل على ","ادخل ","هاتلي ","هات ","ابدأ ","عايز افتح ","عاوز افتح ","نفسي افتح ","عايز اشغل ","عاوز اشغل ","ادخلني ","دخلني ","تدخلني ","خدني ","روحلي ","اروح على ","اروح ","عايز اروح ","عاوز اروح ","نفسي اروح "};for(String x:p)if(q.startsWith(x))return true;return false;}
+ boolean isLaunchRequest(String q){
+  String[] p={"افتحلي ","افتح ","افتحي ","فتحلي ","ممكن تفتحلي ","ممكن تفتح ","ممكن تشغل ","تفتحلي ","تفتح ","تشغل ","شغللي ","شغلي ","شغل ","شغّل ","وديني ","روح على ","روح ","ادخل على ","ادخل ","هاتلي ","هات ","ابدأ ","عايز افتح ","عاوز افتح ","نفسي افتح ","عايز اشغل ","عاوز اشغل ","ادخلني ","دخلني ","تدخلني ","خدني ","روحلي ","اروح على ","اروح ","عايز اروح ","عاوز اروح ","نفسي اروح ","open ","open the ","launch ","launch the ","start ","start the ","run ","run the ","please open ","please launch ","take me to ","can you open ","could you open ","can you launch ","could you launch ","abre ","abrir ","ouvre ","ouvrir ","oeffne ","öffne ","starte ","starten ","iniciar ","apri ","ac ","открой ","запусти ","打开 ","打开应用 ","開いて "};
+  for(String x:p)if(q.startsWith(x))return true;
+  return false;
+ }
+ String normalizeAppQuery(String value){
+  String n=normalizeArabic(value).replaceAll("^(please |the |my |app |application )+","").trim();
+  n=n.replaceAll("^(تطبيق |برنامج )+","").replaceAll(" (app|application|program|تطبيق|الابلكيشن|ابلكيشن)$","").trim();
+  return n;
+ }
+ String[][] appAliases(){
+  return new String[][]{
+   {"chatgpt","chat gpt","openai","شات جي بي تي","شات جى بى تى","شات جيبى تي","شاتجىبىتى","جات جي بي تي","جات جى بى تى","تشات جي بي تي","تشات جي بي تي","شات جي بي تي بتاع الذكاء الاصطناعي","com.openai.chatgpt"},
+   {"gemini","google gemini","جيميني","جيميناي","جيمناي","جيمينى","com.google.android.apps.bard"},
+   {"claude","claude ai","كلود","كلود اي اي","com.anthropic.claude"},
+   {"copilot","microsoft copilot","كوبايلوت","كوبايلت","copilot ai","com.microsoft.copilot"},
+   {"perplexity","perplexity ai","بيربلكسيتي","بيربلكستي","ai.perplexity.app"},
+   {"whatsapp","whats app","واتساب","واتس","واتس اب","واتسآب","الواتس","الواتساب","com.whatsapp"},
+   {"whatsapp business","واتساب بيزنس","واتس بيزنس","com.whatsapp.w4b"},
+   {"youtube","you tube","يوتيوب","اليوتيوب","com.google.android.youtube"},
+   {"instagram","insta","انستجرام","انستغرام","انستا","com.instagram.android"},
+   {"facebook","fb","فيسبوك","فيس","الفيس","com.facebook.katana"},
+   {"messenger","مسنجر","ماسنجر","com.facebook.orca"},
+   {"telegram","تلجرام","تيليجرام","تليجرام","تيليغرام","org.telegram.messenger"},
+   {"tiktok","tik tok","تيك توك","تيكتوك","com.zhiliaoapp.musically"},
+   {"spotify","سبوتيفاي","سبوتفاي","com.spotify.music"},
+   {"chrome","google chrome","كروم","جوجل كروم","com.android.chrome"},
+   {"google","google app","جوجل","جووجل","com.google.android.googlequicksearchbox"},
+   {"gmail","جيميل","جي ميل","gmail app","com.google.android.gm"},
+   {"google maps","maps","خرائط جوجل","جوجل مابس","جوجل ماب","الخرائط","com.google.android.apps.maps"},
+   {"google photos","photos","صور جوجل","جوجل فوتوز","com.google.android.apps.photos"},
+   {"google drive","drive","جوجل درايف","درايف","com.google.android.apps.docs"},
+   {"google meet","meet","جوجل ميت","ميت","com.google.android.apps.meetings"},
+   {"zoom","زووم","com.zoom.us"},
+   {"discord","ديسكورد","com.discord"},
+   {"reddit","ريديت","com.reddit.frontpage"},
+   {"x","twitter","تويتر","اكس","com.twitter.android"},
+   {"snapchat","snap chat","سناب شات","سناب","com.snapchat.android"},
+   {"pinterest","بينترست","com.pinterest"},
+   {"netflix","نتفلكس","نيتفلكس","com.netflix.mediaclient"},
+   {"amazon","amazon shopping","امازون","أمازون","com.amazon.mShop.android.shopping"},
+   {"capcut","cap cut","كاب كت","كاب كات","com.lemon.lvoverseas"},
+   {"vlc","vlc player","في ال سي","في ال سي بلاير","org.videolan.vlc"},
+   {"notion","نوشن","so.notion.id"},
+   {"microsoft teams","teams","تيمز","com.microsoft.teams"},
+   {"outlook","اوتلوك","أوتلوك","com.microsoft.office.outlook"},
+   {"microsoft word","word","وورد","com.microsoft.office.word"},
+   {"microsoft excel","excel","اكسل","com.microsoft.office.excel"},
+   {"microsoft powerpoint","powerpoint","باوربوينت","com.microsoft.office.powerpoint"},
+   {"calculator","حاسبة","الحاسبة","الة حاسبة"},
+   {"settings","الاعدادات","اعدادات الموبايل","ضبط"},
+   {"camera","كاميرا","الكاميرا"},
+   {"phone","الهاتف","تليفون","التليفون"},
+   {"messages","messaging","الرسائل","المسجات"}
+  };
+ }
+ String extractLaunchTarget(String command){
+  String n=normalizeArabic(command);
+  String[] prefixes={"please open the ","please open ","open the ","open ","please launch ","launch the ","launch ","start the ","start ","run the ","run ","take me to ","can you open ","could you open ","can you launch ","could you launch ","abre ","abrir ","ouvre ","ouvrir ","oeffne ","öffne ","starte ","starten ","iniciar ","apri ","ac ","открой ","запусти ","打开 ","打开应用 ","開いて ","ممكن تفتحلي ","ممكن تفتح ","ممكن تشغل ","تفتحلي ","تفتح ","تشغل ","افتحلي ","افتح ","افتحي ","فتحلي ","شغللي ","شغلي ","شغل ","وديني ","روح على ","روح ","ادخل على ","ادخل ","هاتلي ","هات ","عايز افتح ","عاوز افتح ","نفسي افتح ","عايز اشغل ","عاوز اشغل ","ادخلني ","دخلني ","تدخلني ","خدني ","روحلي ","اروح على ","اروح "};
+  for(String prefix:prefixes)if(n.startsWith(prefix)){n=n.substring(prefix.length()).trim();break;}
+  return normalizeAppQuery(n);
+ }
  boolean tryNaturalAppLaunch(String q){
- String n=normalizeArabic(q);
- boolean action=n.matches(".*(افتح|افتحلي|افتحي|فتح|شغل|شغلي|تشغل|تفتح|وديني|روح|روحلي|ادخل|ادخلني|هات|دخلني|تدخلني|خدني|اروح|عايز اروح|عاوز اروح|launch|open|start|take me to).*");
- if(!action)return false;
- String[] apps={"واتساب","واتس","واتس اب","يوتيوب","اليوتيوب","انستجرام","انستا","فيسبوك","فيس","تيليجرام","تلجرام","تيك توك","سبوتيفاي","كروم","جوجل كروم","خرائط","جوجل مابس","جيميل"};
- for(String app:apps){if(n.contains(normalizeArabic(app))){if(openNamedApp(app))return true;addMessage("assistant","مش لاقي تطبيق "+app+" متثبت على الموبايل.");return true;}}
- return false;
-}
- boolean isNegativeLaunch(String q){return q.startsWith("متفتحش ")||q.startsWith("ما تفتحش ")||q.startsWith("ماتفتحش ")||q.startsWith("متشغلش ")||q.startsWith("ما تشغلش ")||q.startsWith("ماتشغلش ")||q.startsWith("مش عايز افتح ")||q.startsWith("مش عاوز افتح ");}
- boolean openNamedApp(String requested){String target=normalizeArabic(requested);if(target.startsWith("ال")&&target.length()>4)target=target.substring(2);String[][] aliases={{"whatsapp","com.whatsapp"},{"youtube","com.google.android.youtube"},{"instagram","com.instagram.android"},{"telegram","org.telegram.messenger"},{"facebook","com.facebook.katana"},{"tiktok","com.zhiliaoapp.musically"},{"spotify","com.spotify.music"},{"chrome","com.android.chrome"},{"maps","com.google.android.apps.maps"},{"واتساب","com.whatsapp"},{"واتس","com.whatsapp"},{"واتس اب","com.whatsapp"},{"واتسآب","com.whatsapp"},{"واتس ابب","com.whatsapp"},{"الواتس","com.whatsapp"},{"الواتساب","com.whatsapp"},{"الواتس اب","com.whatsapp"},{"واتساب بيزنس","com.whatsapp.w4b"},{"يوتيوب","com.google.android.youtube"},{"خرائط","com.google.android.apps.maps"},{"جوجل مابس","com.google.android.apps.maps"},{"كروم","com.android.chrome"},{"جوجل كروم","com.android.chrome"},{"تيليجرام","org.telegram.messenger"},{"تلجرام","org.telegram.messenger"},{"انستجرام","com.instagram.android"},{"انستغرام","com.instagram.android"},{"انستا","com.instagram.android"},{"فيسبوك","com.facebook.katana"},{"فيس","com.facebook.katana"},{"تيك توك","com.zhiliaoapp.musically"},{"سبوتيفاي","com.spotify.music"},{"جيميل","com.google.android.gm"},{"صور جوجل","com.google.android.apps.photos"},{"جوجل فوتوز","com.google.android.apps.photos"}};for(String[] item:aliases){if(target.equals(normalizeArabic(item[0]))){Intent launch=getPackageManager().getLaunchIntentForPackage(item[1]);if(launch!=null){try{startActivity(launch);addMessage("assistant","تمام، فتحت "+item[0]+".");return true;}catch(Exception ignored){}}}}
-  try{Intent query=new Intent(Intent.ACTION_MAIN,null);query.addCategory(Intent.CATEGORY_LAUNCHER);for(android.content.pm.ResolveInfo ri:getPackageManager().queryIntentActivities(query,0)){String name=normalizeArabic(ri.loadLabel(getPackageManager()).toString());if(name.startsWith("ال")&&name.length()>4)name=name.substring(2);if(name.equals(target)||name.startsWith(target+" ")||target.startsWith(name+" ")){Intent launch=new Intent(Intent.ACTION_MAIN);launch.addCategory(Intent.CATEGORY_LAUNCHER);launch.setClassName(ri.activityInfo.packageName,ri.activityInfo.name);launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);startActivity(launch);addMessage("assistant","تمام، فتحت "+ri.loadLabel(getPackageManager())+".");return true;}}}catch(Exception ignored){}return false;}
+  String n=normalizeArabic(q);
+  boolean action=n.matches(".*(افتح|افتحلي|افتحي|فتح|شغل|شغلي|تشغل|تفتح|وديني|روح|روحلي|ادخل|ادخلني|هات|دخلني|تدخلني|خدني|اروح|عايز اروح|عاوز اروح|launch|open|start|run|take me to|abre|abrir|ouvre|ouvrir|oeffne|öffne|starte|starten|iniciar|apri|ac|открой|запусти|打开|開いて).*");
+  if(!action)return false;
+  String target=extractLaunchTarget(n);
+  if(target.isEmpty())return false;
+  for(String[] group:appAliases()){
+   for(int i=0;i<group.length-1;i++){
+    String alias=normalizeAppQuery(group[i]);
+    if(!alias.isEmpty()&&target.equals(alias)){
+     String pkg=group[group.length-1];
+     if(pkg.startsWith("com.")||pkg.startsWith("org.")||pkg.startsWith("ai.")||pkg.startsWith("so.")){
+      Intent launch=getPackageManager().getLaunchIntentForPackage(pkg);
+      if(launch!=null){try{startActivity(launch);addMessage("assistant","تمام، فتحت "+group[0]+".");return true;}catch(Exception ignored){}}
+     }else if(openNamedApp(target))return true;
+     addMessage("assistant","مش لاقي تطبيق "+group[0]+" متثبت على الموبايل. لو التطبيق موجود، جرّب اسمه زي ما ظاهر في قائمة التطبيقات.");
+     return true;
+    }
+   }
+  }
+  return false;
+ }
+ boolean isNegativeLaunch(String q){return q.startsWith("متفتحش ")||q.startsWith("ما تفتحش ")||q.startsWith("ماتفتحش ")||q.startsWith("متشغلش ")||q.startsWith("ما تشغلش ")||q.startsWith("ماتشغلش ")||q.startsWith("مش عايز افتح ")||q.startsWith("مش عاوز افتح ")||q.startsWith("do not open ")||q.startsWith("dont open ")||q.startsWith("don't open ");}
+ boolean openNamedApp(String requested){
+  String target=normalizeAppQuery(requested);
+  if(target.isEmpty())return false;
+  for(String[] group:appAliases()){
+   for(int i=0;i<group.length-1;i++)if(target.equals(normalizeAppQuery(group[i]))){
+    String pkg=group[group.length-1];
+    if(pkg.startsWith("com.")||pkg.startsWith("org.")||pkg.startsWith("ai.")||pkg.startsWith("so.")){
+     Intent launch=getPackageManager().getLaunchIntentForPackage(pkg);
+     if(launch!=null){try{startActivity(launch);addMessage("assistant","تمام، فتحت "+group[0]+".");return true;}catch(Exception ignored){}}
+    }
+   }
+  }
+  try{
+   Intent query=new Intent(Intent.ACTION_MAIN);query.addCategory(Intent.CATEGORY_LAUNCHER);
+   android.content.pm.PackageManager pm=getPackageManager();
+   ArrayList<android.content.pm.ResolveInfo> apps=new ArrayList<>(pm.queryIntentActivities(query,0));
+   Collections.sort(apps,(a,b)->{
+    String an=normalizeAppQuery(a.loadLabel(pm).toString()),bn=normalizeAppQuery(b.loadLabel(pm).toString());
+    return Integer.compare(appMatchScore(target,bn),appMatchScore(target,an));
+   });
+   for(android.content.pm.ResolveInfo ri:apps){
+    String label=ri.loadLabel(pm).toString(),candidate=normalizeAppQuery(label);
+    int score=appMatchScore(target,candidate);
+    if(score>=90){
+     Intent launch=new Intent(Intent.ACTION_MAIN);launch.addCategory(Intent.CATEGORY_LAUNCHER);
+     launch.setClassName(ri.activityInfo.packageName,ri.activityInfo.name);launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+     startActivity(launch);addMessage("assistant","تمام، فتحت "+label+".");return true;
+    }
+   }
+  }catch(Exception ignored){}
+  return false;
+ }
+ int appMatchScore(String wanted,String installed){
+  if(wanted==null||installed==null||wanted.isEmpty()||installed.isEmpty())return 0;
+  if(wanted.equals(installed))return 100;
+  if(installed.startsWith(wanted+" ")||wanted.startsWith(installed+" "))return 94;
+  String compactWanted=wanted.replace(" ",""),compactInstalled=installed.replace(" ","");
+  if(compactWanted.equals(compactInstalled))return 98;
+  if(compactWanted.length()>=6&&compactInstalled.startsWith(compactWanted))return 91;
+  if(Math.min(compactWanted.length(),compactInstalled.length())>=5&&Math.abs(compactWanted.length()-compactInstalled.length())<=1&&editDistance(compactWanted,compactInstalled)<=1)return 90;
+  return 0;
+ }
+
 void launchApp(String pkg,String name){try{Intent i=getPackageManager().getLaunchIntentForPackage(pkg);if(i==null){addMessage("assistant","تطبيق "+name+" مش مثبت على الجهاز.");return;}startActivity(i);addMessage("assistant","تم فتح "+name+".");}catch(Exception e){addMessage("assistant","تعذر فتح "+name+".");}}
 void showMemoryDialog(){StringBuilder out=new StringBuilder();for(int i=Math.max(0,history.length()-20);i<history.length();i++){JSONObject item=history.optJSONObject(i);if(item!=null)out.append(item.optString("role").equals("user")?"إنت: ":"فايرس: ").append(item.optString("content")).append("\n\n");}if(out.length()==0)out.append("لسه مفيش محادثات محفوظة.");new AlertDialog.Builder(this).setTitle("سجل المحادثة").setMessage(out.toString()).setPositiveButton("قفل",null).show();}
 void openWebSearch(String query){
