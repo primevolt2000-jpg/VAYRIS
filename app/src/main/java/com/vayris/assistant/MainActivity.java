@@ -62,7 +62,7 @@ public class MainActivity extends Activity {
   View divider=new View(this);divider.setBackgroundColor(Color.rgb(28,43,59));root.addView(divider,new LinearLayout.LayoutParams(-1,1));
   pageHost=new FrameLayout(this);root.addView(pageHost,new LinearLayout.LayoutParams(-1,0,1));
   LinearLayout nav=new LinearLayout(this);nav.setGravity(Gravity.CENTER);nav.setPadding((int)dp(8),(int)dp(5),(int)dp(8),(int)dp(7));nav.setBackgroundColor(Color.rgb(5,10,22));root.addView(nav,new LinearLayout.LayoutParams(-1,(int)dp(66)));
-  navHome=navButton("⌂","الرئيسية");navChat=navButton("▤","الشات");navSettings=navButton("⚙","الإعدادات");
+  navHome=navButton("home","الرئيسية");navChat=navButton("chat","الشات");navSettings=navButton("settings","الإعدادات");
   nav.addView(navHome,new LinearLayout.LayoutParams(0,-1,1));nav.addView(navChat,new LinearLayout.LayoutParams(0,-1,1));nav.addView(navSettings,new LinearLayout.LayoutParams(0,-1,1));
   navHome.setOnClickListener(v->switchTab("home"));navChat.setOnClickListener(v->switchTab("chat"));navSettings.setOnClickListener(v->switchTab("settings"));
   switchTab("home");
