@@ -67,7 +67,7 @@ public class MainActivity extends Activity {
   LinearLayout brand=new LinearLayout(this);brand.setOrientation(1);brand.setPadding((int)dp(10),0,0,0);header.addView(brand,new LinearLayout.LayoutParams(0,-2,1));
   brandTitle=label(prefs.getString("assistant_name","VAYRIS"),19,Color.WHITE);brandTitle.setTypeface(Typeface.create("sans-serif-black",Typeface.BOLD));brandTitle.setPadding(0,0,0,1);brand.addView(brandTitle);
   status=label("●  "+modeArabic()+"  /  SYSTEM ONLINE",9,cyan);status.setPadding(0,1,0,0);brand.addView(status);
-  IconButton settings=new IconButton("core");settings.setContentDescription("إعدادات فايرس");header.addView(settings,new LinearLayout.LayoutParams((int)dp(50),(int)dp(50)));settings.setOnClickListener(v->switchTab("settings"));
+  IconButton settings=new IconButton("core");settings.setContentDescription("إعدادات فايرس");header.addView(settings,new LinearLayout.LayoutParams((int)dp(50),(int)dp(50)));settings.setOnClickListener(v->switchTab("settings".equals(currentTab)?"chat":"settings"));
   View divider=new View(this);divider.setBackgroundColor(Color.rgb(28,43,59));root.addView(divider,new LinearLayout.LayoutParams(-1,1));
   pageHost=new FrameLayout(this);root.addView(pageHost,new LinearLayout.LayoutParams(-1,0,1));
   switchTab("chat");
