@@ -722,7 +722,7 @@ void placePendingCall(){
   if(installed.startsWith(wanted+" ")||wanted.startsWith(installed+" "))return 94;
   String compactWanted=wanted.replace(" ",""),compactInstalled=installed.replace(" ","");
   if(compactWanted.equals(compactInstalled))return 98;
-  if(compactInstalled.contains(compactWanted)||compactWanted.contains(compactInstalled))return 91;
+  if(compactWanted.length()>=6&&compactInstalled.startsWith(compactWanted))return 91;
   if(Math.min(compactWanted.length(),compactInstalled.length())>=5&&Math.abs(compactWanted.length()-compactInstalled.length())<=1&&editDistance(compactWanted,compactInstalled)<=1)return 90;
   return 0;
  }
