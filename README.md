@@ -3,11 +3,11 @@
 Lightweight Android personal assistant focused on on-device commands, reminders, voice shortcuts, and optional caller announcements.
 
 ## Current preview
-- Version: 1.9.0 multilingual app-command preview
+- Version: 2.0.0 visual redesign preview
 - Minimum Android: 6.0 (API 23)
 - Target SDK: 35
 
-## Cost and offline behavior
+## Visual identity\n- Updated animated orbital assistant mark, custom launcher icon, line-drawn navigation icons, and unified feature/settings tiles.\n- Refreshed Home screen with a dedicated assistant hero panel and consistent dark-space surfaces.\n\n## Cost and offline behavior
 - Core local commands, settings, reminders, and app-launch shortcuts do not require an AI subscription, API key, or per-request payment.
 - The app does not impose a usage quota on its local command parser.
 - Voice recognition uses the Android speech-recognition provider. VAYRIS requests offline recognition; on Android 12+ it uses the on-device recognizer when the device reports one is available. On older Android versions, offline recognition depends on the speech provider and installed language packs.
