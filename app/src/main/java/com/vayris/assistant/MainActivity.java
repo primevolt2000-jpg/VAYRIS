@@ -67,7 +67,7 @@ public class MainActivity extends Activity {
   navHome.setOnClickListener(v->switchTab("home"));navChat.setOnClickListener(v->switchTab("chat"));navSettings.setOnClickListener(v->switchTab("settings"));
   switchTab("home");
  }
- TextView navButton(String glyph,String title){TextView t=new TextView(this);t.setText(glyph+"\n"+title);t.setGravity(Gravity.CENTER);t.setTextSize(11);t.setTextColor(Color.rgb(130,151,177));t.setTypeface(Typeface.DEFAULT_BOLD);return t;}
+ TextView navButton(String glyph,String title){NavItem t=new NavItem(glyph,title);t.setGravity(Gravity.CENTER);t.setTextSize(10);t.setTextColor(Color.rgb(130,151,177));t.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));t.setPadding(0,(int)dp(23),0,0);return t;}
  void switchTab(String tab){
   if(pageHost==null)return;currentTab=tab;pageHost.removeAllViews();
   if("chat".equals(tab))buildChatPage();else if("settings".equals(tab))buildSettingsPage();else buildHomePage();
@@ -101,14 +101,14 @@ public class MainActivity extends Activity {
   TextView note=label("فايرس ينفّذ الأوامر المحلية مباشرة، ويطلب تأكيدك قبل الإجراءات الحساسة.",10,Color.rgb(111,137,165));note.setGravity(Gravity.CENTER);note.setPadding((int)dp(8),(int)dp(12),(int)dp(8),0);body.addView(note);
  }
  void addHomeCard(LinearLayout parent,String icon,String title,String desc,Runnable action){
-  LinearLayout card=new LinearLayout(this);card.setGravity(Gravity.CENTER_VERTICAL);card.setPadding((int)dp(15),(int)dp(10),(int)dp(15),(int)dp(10));
-  android.graphics.drawable.GradientDrawable surface=round(Color.argb(218,9,23,42),18);surface.setStroke((int)dp(1),Color.argb(48,Color.red(cyan),Color.green(cyan),Color.blue(cyan)));card.setBackground(surface);
-  LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,(int)dp(76));cp.bottomMargin=(int)dp(10);parent.addView(card,cp);
-  TextView mark=label(icon,25,cyan);mark.setGravity(Gravity.CENTER);mark.setPadding(0,0,0,0);card.addView(mark,new LinearLayout.LayoutParams((int)dp(44),-1));
-  LinearLayout words=new LinearLayout(this);words.setOrientation(1);words.setPadding((int)dp(12),0,0,0);card.addView(words,new LinearLayout.LayoutParams(0,-2,1));
-  TextView h=label(title,14,Color.WHITE);h.setTypeface(Typeface.DEFAULT_BOLD);h.setPadding(0,0,0,2);words.addView(h);
-  TextView d=label(desc,10,Color.rgb(139,160,185));d.setPadding(0,0,0,0);words.addView(d);
-  TextView arrow=label("›",24,Color.rgb(87,155,201));arrow.setGravity(Gravity.CENTER);card.addView(arrow,new LinearLayout.LayoutParams((int)dp(24),-1));
+  LinearLayout card=new LinearLayout(this);card.setGravity(Gravity.CENTER_VERTICAL);card.setPadding((int)dp(14),(int)dp(11),(int)dp(14),(int)dp(11));
+  android.graphics.drawable.GradientDrawable surface=round(Color.argb(232,10,22,40),20);surface.setStroke((int)dp(1),Color.argb(65,Color.red(cyan),Color.green(cyan),Color.blue(cyan)));card.setBackground(surface);card.setElevation(dp(3));
+  LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,(int)dp(82));cp.bottomMargin=(int)dp(10);parent.addView(card,cp);
+  card.addView(new FeatureIcon(icon),new LinearLayout.LayoutParams((int)dp(52),(int)dp(52)));
+  LinearLayout words=new LinearLayout(this);words.setOrientation(1);words.setGravity(Gravity.CENTER_VERTICAL);words.setPadding((int)dp(13),0,0,0);card.addView(words,new LinearLayout.LayoutParams(0,-2,1));
+  TextView h=label(title,14,Color.rgb(239,247,255));h.setTypeface(Typeface.create("sans-serif-semibold",Typeface.BOLD));h.setPadding(0,0,0,(int)dp(3));words.addView(h);
+  TextView d=label(desc,10,Color.rgb(137,160,188));d.setPadding(0,0,0,0);words.addView(d);
+  TextView arrow=label("‹",24,Color.rgb(83,176,225));arrow.setGravity(Gravity.CENTER);card.addView(arrow,new LinearLayout.LayoutParams((int)dp(22),-1));
   card.setClickable(true);card.setFocusable(true);card.setOnClickListener(v->action.run());
  }
  void buildChatPage(){
@@ -146,12 +146,12 @@ public class MainActivity extends Activity {
   addSettingCard(body,"☷","دليل الأوامر","الأوامر والقدرات المتاحة","commands");addSettingCard(body,"▣","التطبيقات المتصلة","اختصارات وربط الخدمات المتاحة","integrations");addSettingCard(body,"ⓘ","حول VAYRIS","الإصدار ومعلومات التطبيق","about");
  }
  void addSettingCard(LinearLayout parent,String icon,String title,String subtitle,String key){
-  LinearLayout card=new LinearLayout(this);card.setGravity(Gravity.CENTER_VERTICAL);card.setPadding((int)dp(14),(int)dp(11),(int)dp(14),(int)dp(11));card.setBackground(round(Color.argb(220,13,27,48),17));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,(int)dp(72));lp.bottomMargin=(int)dp(8);parent.addView(card,lp);
-  TextView glyph=label(icon,22,cyan);glyph.setGravity(Gravity.CENTER);glyph.setPadding(0,0,0,0);card.addView(glyph,new LinearLayout.LayoutParams((int)dp(42),-1));
-  LinearLayout words=new LinearLayout(this);words.setOrientation(1);words.setPadding((int)dp(10),0,0,0);card.addView(words,new LinearLayout.LayoutParams(0,-2,1));
-  TextView h=label(title,13,Color.WHITE);h.setTypeface(Typeface.DEFAULT_BOLD);h.setPadding(0,0,0,2);words.addView(h);
+  LinearLayout card=new LinearLayout(this);card.setGravity(Gravity.CENTER_VERTICAL);card.setPadding((int)dp(14),(int)dp(10),(int)dp(14),(int)dp(10));card.setBackground(round(Color.argb(232,10,22,40),19));card.setElevation(dp(2));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,(int)dp(76));lp.bottomMargin=(int)dp(9);parent.addView(card,lp);
+  card.addView(new FeatureIcon(icon),new LinearLayout.LayoutParams((int)dp(48),(int)dp(48)));
+  LinearLayout words=new LinearLayout(this);words.setOrientation(1);words.setGravity(Gravity.CENTER_VERTICAL);words.setPadding((int)dp(12),0,0,0);card.addView(words,new LinearLayout.LayoutParams(0,-2,1));
+  TextView h=label(title,13,Color.rgb(239,247,255));h.setTypeface(Typeface.create("sans-serif-semibold",Typeface.BOLD));h.setPadding(0,0,0,(int)dp(3));words.addView(h);
   TextView s=label(subtitle,10,Color.rgb(133,155,181));s.setPadding(0,0,0,0);words.addView(s);
-  TextView arrow=label("›",22,Color.rgb(95,145,185));arrow.setGravity(Gravity.CENTER);card.addView(arrow);card.setOnClickListener(v->showSettingDetail(key));
+  TextView arrow=label("‹",22,Color.rgb(95,160,198));arrow.setGravity(Gravity.CENTER);card.addView(arrow);card.setOnClickListener(v->showSettingDetail(key));
  }
  LinearLayout buildVoiceStage(){LinearLayout stage=new LinearLayout(this);stage.setOrientation(1);stage.setGravity(Gravity.CENTER);stage.setPadding((int)dp(20),(int)dp(20),(int)dp(20),(int)dp(20));stage.setBackgroundColor(Color.argb(244,3,9,23));NetworkMark orb=new NetworkMark(150);stage.addView(orb,new LinearLayout.LayoutParams((int)dp(230),(int)dp(230)));TextView h=label("فايرس بيسمعك",21,Color.WHITE);h.setGravity(Gravity.CENTER);h.setTypeface(Typeface.DEFAULT_BOLD);stage.addView(h);TextView sub=label("اتكلم بطبيعتك",13,Color.rgb(135,190,225));sub.setGravity(Gravity.CENTER);stage.addView(sub);TextView stop=label("إيقاف الاستماع",13,Color.rgb(255,175,180));stop.setGravity(Gravity.CENTER);stop.setBackground(round(Color.rgb(54,27,42),18));LinearLayout.LayoutParams sp=new LinearLayout.LayoutParams((int)dp(180),(int)dp(48));sp.topMargin=(int)dp(24);stage.addView(stop,sp);stop.setOnClickListener(v->stopVoice());return stage;}
  void speak(String text){if(tts!=null){String style=prefs.getString("personality","tony");String spoken=personalizeReply(text,style);float rate=prefs.getFloat("speech_rate",1.0f);tts.setSpeechRate(rate);tts.setPitch(prefs.getFloat("speech_pitch",1.0f));long pauseMs=Math.min(15000L,Math.max(1800L,(long)(spoken.length()*70L/Math.max(.5f,rate)+700L)));prefs.edit().putLong("voice_pause_until",System.currentTimeMillis()+pauseMs).apply();tts.speak(spoken,TextToSpeech.QUEUE_FLUSH,null,"vayris_voice");}}
@@ -184,26 +184,39 @@ public class MainActivity extends Activity {
  }
 
  class NetworkMark extends View{
- Paint p=new Paint(3);float phase=0;boolean animating=false;Handler anim=new Handler(Looper.getMainLooper());Runnable tick=new Runnable(){public void run(){if(!animating)return;phase+=.012f;invalidate();anim.postDelayed(this,45);}};
- NetworkMark(int size){super(MainActivity.this);setLayerType(View.LAYER_TYPE_SOFTWARE,null);}
- void startAnimation(){if(!animating){animating=true;anim.post(tick);}}
- void stopAnimation(){animating=false;anim.removeCallbacks(tick);}
- protected void onAttachedToWindow(){super.onAttachedToWindow();if(getWindowVisibility()==View.VISIBLE)startAnimation();}
- protected void onWindowVisibilityChanged(int visibility){super.onWindowVisibilityChanged(visibility);if(visibility==View.VISIBLE)startAnimation();else stopAnimation();}
- protected void onDraw(Canvas c){
-  float x=getWidth()/2f,y=getHeight()/2f,r=Math.min(getWidth(),getHeight())*.46f;
-  p.setStyle(Paint.Style.FILL);p.setShader(new RadialGradient(x,y,r*1.7f,new int[]{Color.argb(100,0,140,255),Color.argb(32,0,75,210),Color.TRANSPARENT},null,Shader.TileMode.CLAMP));c.drawCircle(x,y,r*1.7f,p);p.setShader(null);
-  p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(dp(1.0f));p.setColor(Color.argb(90,65,170,255));c.drawCircle(x,y,r*.69f,p);c.drawCircle(x,y,r*.88f,p);
-  float a=phase;float sx1=x+(float)Math.cos(a)*r*.69f,sy1=y+(float)Math.sin(a)*r*.69f;
-  float sx2=x+(float)Math.cos(a+Math.PI)*r*.69f,sy2=y+(float)Math.sin(a+Math.PI)*r*.69f;
-  float sx3=x+(float)Math.cos(a+Math.PI*2/3)*r*.88f,sy3=y+(float)Math.sin(a+Math.PI*2/3)*r*.88f;
-  p.setStyle(Paint.Style.FILL);p.setShader(new RadialGradient(x-r*.12f,y-r*.18f,r*.65f,new int[]{Color.rgb(165,225,255),Color.rgb(30,145,255),Color.rgb(3,47,145)},null,Shader.TileMode.CLAMP));c.drawCircle(x,y,r*.37f,p);p.setShader(null);
-  p.setColor(Color.argb(110,110,205,255));c.drawCircle(sx1,sy1,r*.14f,p);c.drawCircle(sx2,sy2,r*.14f,p);c.drawCircle(sx3,sy3,r*.12f,p);
-  p.setShader(new RadialGradient(sx1-r*.04f,sy1-r*.05f,r*.22f,new int[]{Color.WHITE,Color.rgb(75,180,255),Color.rgb(0,78,190)},null,Shader.TileMode.CLAMP));c.drawCircle(sx1,sy1,r*.12f,p);p.setShader(null);
-  p.setShader(new RadialGradient(sx2-r*.04f,sy2-r*.05f,r*.22f,new int[]{Color.WHITE,Color.rgb(75,180,255),Color.rgb(0,78,190)},null,Shader.TileMode.CLAMP));c.drawCircle(sx2,sy2,r*.12f,p);p.setShader(null);
-  p.setShader(new RadialGradient(sx3-r*.04f,sy3-r*.05f,r*.22f,new int[]{Color.WHITE,Color.rgb(75,180,255),Color.rgb(0,78,190)},null,Shader.TileMode.CLAMP));c.drawCircle(sx3,sy3,r*.105f,p);p.setShader(null);
+  Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);float phase=0;boolean animating=false;Handler anim=new Handler(Looper.getMainLooper());Runnable tick=new Runnable(){public void run(){if(!animating)return;phase+=.018f;invalidate();anim.postDelayed(this,32);}};
+  NetworkMark(int size){super(MainActivity.this);setLayerType(View.LAYER_TYPE_SOFTWARE,null);}
+  void startAnimation(){if(!animating){animating=true;anim.post(tick);}} void stopAnimation(){animating=false;anim.removeCallbacks(tick);}
+  protected void onAttachedToWindow(){super.onAttachedToWindow();if(getWindowVisibility()==View.VISIBLE)startAnimation();}
+  protected void onWindowVisibilityChanged(int v){super.onWindowVisibilityChanged(v);if(v==View.VISIBLE)startAnimation();else stopAnimation();}
+  protected void onDraw(Canvas c){super.onDraw(c);float x=getWidth()/2f,y=getHeight()/2f,r=Math.min(getWidth(),getHeight())*.42f;if(r<=0)return;
+   p.setStyle(Paint.Style.FILL);p.setShader(new RadialGradient(x,y,r*2.15f,new int[]{Color.argb(105,0,157,255),Color.argb(28,0,93,210),Color.TRANSPARENT},null,Shader.TileMode.CLAMP));c.drawCircle(x,y,r*2.15f,p);p.setShader(null);
+   c.save();c.rotate(-24,x,y);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(Math.max(dp(1),r*.018f));p.setColor(Color.argb(105,89,185,255));c.drawOval(x-r*1.45f,y-r*.55f,x+r*1.45f,y+r*.55f,p);p.setStrokeWidth(Math.max(dp(.7f),r*.009f));p.setColor(Color.argb(45,117,205,255));c.drawOval(x-r*1.68f,y-r*.69f,x+r*1.68f,y+r*.69f,p);c.restore();
+   float a=phase,sx1=x+(float)Math.cos(a)*r*1.43f,sy1=y+(float)Math.sin(a)*r*.54f,sx2=x+(float)Math.cos(a+Math.PI)*r*1.43f,sy2=y+(float)Math.sin(a+Math.PI)*r*.54f;
+   p.setStyle(Paint.Style.FILL);p.setColor(Color.argb(70,30,166,255));c.drawCircle(sx1,sy1,r*.25f,p);c.drawCircle(sx2,sy2,r*.25f,p);
+   p.setShader(new RadialGradient(x-r*.22f,y-r*.28f,r*.92f,new int[]{Color.rgb(224,249,255),Color.rgb(88,194,255),Color.rgb(12,111,221),Color.rgb(3,34,105)},new float[]{0f,.22f,.66f,1f},Shader.TileMode.CLAMP));c.drawCircle(x,y,r*.57f,p);p.setShader(null);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(Math.max(dp(1),r*.018f));p.setColor(Color.argb(125,188,235,255));c.drawCircle(x,y,r*.57f,p);
+   p.setStyle(Paint.Style.FILL);p.setShader(new RadialGradient(sx1-r*.035f,sy1-r*.045f,r*.25f,new int[]{Color.WHITE,Color.rgb(93,198,255),Color.rgb(0,92,205)},null,Shader.TileMode.CLAMP));c.drawCircle(sx1,sy1,r*.19f,p);p.setShader(null);p.setShader(new RadialGradient(sx2-r*.035f,sy2-r*.045f,r*.25f,new int[]{Color.WHITE,Color.rgb(93,198,255),Color.rgb(0,92,205)},null,Shader.TileMode.CLAMP));c.drawCircle(sx2,sy2,r*.19f,p);p.setShader(null);p.setColor(Color.argb(125,220,248,255));c.drawCircle(x-r*.19f,y-r*.25f,r*.09f,p);
+  }
+  protected void onDetachedFromWindow(){stopAnimation();super.onDetachedFromWindow();}
  }
- protected void onDetachedFromWindow(){stopAnimation();super.onDetachedFromWindow();}
+ class NavItem extends TextView{
+  String glyph;Paint ip=new Paint(Paint.ANTI_ALIAS_FLAG);NavItem(String g,String title){super(MainActivity.this);glyph=g;setText(title);setGravity(Gravity.CENTER);setIncludeFontPadding(false);}
+  protected void onDraw(Canvas c){super.onDraw(c);float x=getWidth()/2f,y=dp(12);ip.setColor(getCurrentTextColor());ip.setStyle(Paint.Style.STROKE);ip.setStrokeWidth(dp(1.8f));ip.setStrokeCap(Paint.Cap.ROUND);ip.setStrokeJoin(Paint.Join.ROUND);Path z=new Path();
+   if(glyph.equals("home")){z.moveTo(x-dp(9),y+dp(1));z.lineTo(x,y-dp(8));z.lineTo(x+dp(9),y+dp(1));z.moveTo(x-dp(6),y);z.lineTo(x-dp(6),y+dp(8));z.lineTo(x+dp(6),y+dp(8));z.lineTo(x+dp(6),y);z.moveTo(x-dp(2),y+dp(8));z.lineTo(x-dp(2),y+dp(3));z.lineTo(x+dp(2),y+dp(3));z.lineTo(x+dp(2),y+dp(8));}
+   else if(glyph.equals("chat")){c.drawRoundRect(x-dp(9),y-dp(7),x+dp(9),y+dp(6),dp(3),dp(3),ip);z.moveTo(x-dp(4),y+dp(6));z.lineTo(x-dp(7),y+dp(10));z.lineTo(x+dp(1),y+dp(6));for(int i=0;i<3;i++)c.drawCircle(x-dp(4)+dp(i*4),y,dp(.8f),ip);}
+   else{c.drawCircle(x,y,dp(6),ip);c.drawCircle(x,y,dp(2),ip);for(int i=0;i<8;i++){double a=i*Math.PI/4;c.drawLine(x+(float)Math.cos(a)*dp(8),y+(float)Math.sin(a)*dp(8),x+(float)Math.cos(a)*dp(10),y+(float)Math.sin(a)*dp(10),ip);}}
+   c.drawPath(z,ip);
+  }
+ }
+ class FeatureIcon extends View{
+  String type;Paint q=new Paint(Paint.ANTI_ALIAS_FLAG);FeatureIcon(String name){super(MainActivity.this);type=name;setLayerType(View.LAYER_TYPE_SOFTWARE,null);}
+  protected void onDraw(Canvas c){float w=getWidth(),h=getHeight(),cx=w/2,cy=h/2;q.setStyle(Paint.Style.FILL);q.setColor(Color.argb(210,13,39,65));c.drawRoundRect(0,0,w,h,dp(15),dp(15),q);q.setStyle(Paint.Style.STROKE);q.setStrokeWidth(dp(1));q.setColor(Color.argb(100,67,173,230));c.drawRoundRect(dp(1),dp(1),w-dp(1),h-dp(1),dp(15),dp(15),q);q.setColor(cyan);q.setStrokeWidth(dp(1.8f));q.setStrokeCap(Paint.Cap.ROUND);q.setStrokeJoin(Paint.Join.ROUND);Path z=new Path();
+   if(type.contains("♫")){z.moveTo(cx+dp(4),cy-dp(9));z.lineTo(cx+dp(4),cy+dp(3));z.quadTo(cx+dp(4),cy+dp(9),cx-dp(2),cy+dp(8));z.quadTo(cx-dp(7),cy+dp(7),cx-dp(5),cy+dp(3));z.quadTo(cx-dp(3),cy+dp(1),cx+dp(4),cy+dp(3));z.moveTo(cx+dp(4),cy-dp(9));z.lineTo(cx+dp(10),cy-dp(7));c.drawPath(z,q);}
+   else if(type.contains("▦")){for(int a=-1;a<=1;a++)for(int b=-1;b<=1;b++)c.drawRoundRect(cx+dp(a*7-2.5f),cy+dp(b*7-2.5f),cx+dp(a*7+2.5f),cy+dp(b*7+2.5f),dp(1.5f),dp(1.5f),q);}
+   else if(type.contains("◷")){c.drawCircle(cx,cy,dp(9),q);c.drawLine(cx,cy,cx,cy-dp(5),q);c.drawLine(cx,cy,cx+dp(5),cy+dp(3),q);}
+   else if(type.contains("⚙")||type.contains("Aa")||type.contains("◉")||type.contains("∞")||type.contains("☼")||type.contains("▤")||type.contains("☎")||type.contains("⌘")||type.contains("◇")||type.contains("☷")||type.contains("ⓘ")||type.contains("✧")){c.drawCircle(cx,cy,dp(7),q);c.drawCircle(cx,cy,dp(2.5f),q);for(int i=0;i<8;i++){double a=i*Math.PI/4;c.drawLine(cx+(float)Math.cos(a)*dp(9),cy+(float)Math.sin(a)*dp(9),cx+(float)Math.cos(a)*dp(12),cy+(float)Math.sin(a)*dp(12),q);}}
+   else{z.moveTo(cx,cy-dp(10));z.lineTo(cx+dp(3),cy-dp(3));z.lineTo(cx+dp(10),cy);z.lineTo(cx+dp(3),cy+dp(3));z.lineTo(cx,cy+dp(10));z.lineTo(cx-dp(3),cy+dp(3));z.lineTo(cx-dp(10),cy);z.lineTo(cx-dp(3),cy-dp(3));z.close();c.drawPath(z,q);c.drawCircle(cx,cy,dp(2),q);}
+  }
  }
  class ElectronBackgroundDrawable extends android.graphics.drawable.Drawable{
  final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);float time=0;boolean scheduled=false;
