@@ -726,16 +726,7 @@ void placePendingCall(){
   if(Math.min(compactWanted.length(),compactInstalled.length())>=5&&Math.abs(compactWanted.length()-compactInstalled.length())<=1&&editDistance(compactWanted,compactInstalled)<=1)return 90;
   return 0;
  }
- int editDistance(String a,String b){
-  int[] prev=new int[b.length()+1],curr=new int[b.length()+1];
-  for(int j=0;j<=b.length();j++)prev[j]=j;
-  for(int i=1;i<=a.length();i++){
-   curr[0]=i;
-   for(int j=1;j<=b.length();j++)curr[j]=Math.min(Math.min(curr[j-1]+1,prev[j]+1),prev[j-1]+(a.charAt(i-1)==b.charAt(j-1)?0:1));
-   int[] swap=prev;prev=curr;curr=swap;
-  }
-  return prev[b.length()];
- }
+
 void launchApp(String pkg,String name){try{Intent i=getPackageManager().getLaunchIntentForPackage(pkg);if(i==null){addMessage("assistant","تطبيق "+name+" مش مثبت على الجهاز.");return;}startActivity(i);addMessage("assistant","تم فتح "+name+".");}catch(Exception e){addMessage("assistant","تعذر فتح "+name+".");}}
 void showMemoryDialog(){StringBuilder out=new StringBuilder();for(int i=Math.max(0,history.length()-20);i<history.length();i++){JSONObject item=history.optJSONObject(i);if(item!=null)out.append(item.optString("role").equals("user")?"إنت: ":"فايرس: ").append(item.optString("content")).append("\n\n");}if(out.length()==0)out.append("لسه مفيش محادثات محفوظة.");new AlertDialog.Builder(this).setTitle("سجل المحادثة").setMessage(out.toString()).setPositiveButton("قفل",null).show();}
 void openWebSearch(String query){
