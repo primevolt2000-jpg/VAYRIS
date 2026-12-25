@@ -3,7 +3,7 @@
 Lightweight Android personal assistant focused on on-device commands, reminders, voice shortcuts, and optional caller announcements.
 
 ## Current preview
-- Version: 1.8.1 chat quality preview
+- Version: 1.9.0 multilingual app-command preview
 - Minimum Android: 6.0 (API 23)
 - Target SDK: 35
 
@@ -29,7 +29,8 @@ Lightweight Android personal assistant focused on on-device commands, reminders,
 - If the Android speech provider is unavailable, the service stops cleanly rather than retrying forever.
 
 ## Local commands and integrations
-- Launch supported installed apps using conversational Arabic or English phrases and common app aliases.
+- Launch supported installed apps using conversational phrases in Arabic and several common command languages (English, Spanish, French, German, Turkish, Portuguese, and Russian), with common spoken-name aliases such as ChatGPT / Chat GPT / شات جي بي تي / جات جي بي تي. App lookup checks installed launcher labels and uses conservative typo matching; availability still depends on the app being installed and visible to Android.
+- App commands use a shorter local dispatch delay. No cloud request is needed for app launching, and unknown app names receive a clear fallback rather than being treated as a successful launch.
 - Music requests are parsed from Arabic or English phrasing; Android 13+ uses READ_MEDIA_AUDIO and earlier Android versions use READ_EXTERNAL_STORAGE. VAYRIS sends a play-from-search request to Spotify when installed, then falls back to local audio search when Spotify is unavailable. Direct track playback depends on the receiving music app's intent support; some apps may show search results instead.
 - WhatsApp/SMS messages show a recipient-and-content confirmation inside VAYRIS, then open the supported composer. The user still completes the send action in the messaging app; silent WhatsApp sending is not implemented.
 - Calls require an explicit confirmation, then use Android's call permission and direct call intent.
