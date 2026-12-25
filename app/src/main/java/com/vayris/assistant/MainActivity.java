@@ -600,7 +600,7 @@ void placePendingCall(){
  String cleanCommand(String s){String q=s.trim().replaceAll("^[،,.!؟\\s]+|[،,.!؟\\s]+$","");q=q.replaceFirst("(?i)^(يا\\s+)?(?:فايرس|vayris)[،,:\\s]+","");String n=normalizeArabic(q);String[] fillers={"انا عايز ","انا عاوز ","انا عاوزه ","انا محتاج ","طب ","طيب ","بص ","معلش ","ياريت ","يا ريت ","ممكن ","لو سمحت ","من فضلك ","عايز ","عاوز ","عاوزه ","نفسي ","تقدر ","ينفع ","عايزك ","عاوزك ","لو تقدر ","محتاج ","محتاجك ","ينفعلي "};boolean changed=true;while(changed){changed=false;for(String f:fillers)if(n.startsWith(normalizeArabic(f))){n=n.substring(normalizeArabic(f).length()).trim();changed=true;break;}}return n;}
  String normalizeArabic(String s){return s.toLowerCase(Locale.ROOT).replace("أ","ا").replace("إ","ا").replace("آ","ا").replace("ة","ه").replace("ى","ي").replaceAll("[ًٌٍَُِّْـ]","").replaceAll("[^\\p{L}\\p{N} ]"," ").replaceAll("\\s+"," ").trim();}
  boolean isLaunchRequest(String q){
-  String[] p={"افتحلي ","افتح ","افتحي ","فتحلي ","ممكن تفتحلي ","ممكن تفتح ","ممكن تشغل ","تفتحلي ","تفتح ","تشغل ","شغللي ","شغلي ","شغل ","شغّل ","وديني ","روح على ","روح ","ادخل على ","ادخل ","هاتلي ","هات ","ابدأ ","عايز افتح ","عاوز افتح ","نفسي افتح ","عايز اشغل ","عاوز اشغل ","ادخلني ","دخلني ","تدخلني ","خدني ","روحلي ","اروح على ","اروح ","عايز اروح ","عاوز اروح ","نفسي اروح ","open ","open the ","launch ","launch the ","start ","start the ","run ","run the ","please open ","please launch ","take me to "};
+  String[] p={"افتحلي ","افتح ","افتحي ","فتحلي ","ممكن تفتحلي ","ممكن تفتح ","ممكن تشغل ","تفتحلي ","تفتح ","تشغل ","شغللي ","شغلي ","شغل ","شغّل ","وديني ","روح على ","روح ","ادخل على ","ادخل ","هاتلي ","هات ","ابدأ ","عايز افتح ","عاوز افتح ","نفسي افتح ","عايز اشغل ","عاوز اشغل ","ادخلني ","دخلني ","تدخلني ","خدني ","روحلي ","اروح على ","اروح ","عايز اروح ","عاوز اروح ","نفسي اروح ","open ","open the ","launch ","launch the ","start ","start the ","run ","run the ","please open ","please launch ","take me to ","can you open ","could you open ","can you launch ","could you launch ","abre ","abrir ","ouvre ","ouvrir ","oeffne ","öffne ","starte ","starten ","iniciar ","apri ","ac ","открой ","запусти ","打开 ","打开应用 ","開いて "};
   for(String x:p)if(q.startsWith(x))return true;
   return false;
  }
@@ -663,14 +663,14 @@ void placePendingCall(){
  }
  boolean tryNaturalAppLaunch(String q){
   String n=normalizeArabic(q);
-  boolean action=n.matches(".*(افتح|افتحلي|افتحي|فتح|شغل|شغلي|تشغل|تفتح|وديني|روح|روحلي|ادخل|ادخلني|هات|دخلني|تدخلني|خدني|اروح|عايز اروح|عاوز اروح|launch|open|start|run|take me to).*");
+  boolean action=n.matches(".*(افتح|افتحلي|افتحي|فتح|شغل|شغلي|تشغل|تفتح|وديني|روح|روحلي|ادخل|ادخلني|هات|دخلني|تدخلني|خدني|اروح|عايز اروح|عاوز اروح|launch|open|start|run|take me to|abre|abrir|ouvre|ouvrir|oeffne|öffne|starte|starten|iniciar|apri|ac|открой|запусти|打开|開いて).*");
   if(!action)return false;
   String target=extractLaunchTarget(n);
   if(target.isEmpty())return false;
   for(String[] group:appAliases()){
    for(int i=0;i<group.length-1;i++){
     String alias=normalizeAppQuery(group[i]);
-    if(!alias.isEmpty()&&(target.equals(alias)||target.startsWith(alias+" "))){
+    if(!alias.isEmpty()&&target.equals(alias)){
      String pkg=group[group.length-1];
      if(pkg.startsWith("com.")||pkg.startsWith("org.")||pkg.startsWith("ai.")||pkg.startsWith("so.")){
       Intent launch=getPackageManager().getLaunchIntentForPackage(pkg);
