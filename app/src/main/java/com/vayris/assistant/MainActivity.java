@@ -85,20 +85,25 @@ public class MainActivity extends Activity {
  }
  void buildHomePage(){
   ScrollView sc=new ScrollView(this);sc.setFillViewport(true);sc.setVerticalScrollBarEnabled(false);
-  LinearLayout body=new LinearLayout(this);body.setOrientation(1);body.setGravity(Gravity.CENTER_HORIZONTAL);body.setPadding((int)dp(20),(int)dp(18),(int)dp(20),(int)dp(26));sc.addView(body);pageHost.addView(sc);
-  View orb=new NetworkMark(120);LinearLayout.LayoutParams op=new LinearLayout.LayoutParams((int)dp(158),(int)dp(158));op.topMargin=(int)dp(7);op.bottomMargin=(int)dp(9);body.addView(orb,op);
-  TextView title=label("VAYRIS",29,Color.WHITE);title.setGravity(Gravity.CENTER);title.setTypeface(Typeface.create("sans-serif-black",Typeface.BOLD));title.setLetterSpacing(.12f);title.setPadding(0,0,0,(int)dp(3));body.addView(title);
-  TextView sub=label("PERSONAL ASSISTANT  /  LOCAL CORE",9,Color.rgb(111,190,224));sub.setGravity(Gravity.CENTER);sub.setTypeface(Typeface.create("sans-serif-medium",Typeface.BOLD));sub.setLetterSpacing(.12f);sub.setPadding(0,0,0,(int)dp(15));body.addView(sub);
-  LinearLayout statusStrip=new LinearLayout(this);statusStrip.setGravity(Gravity.CENTER);statusStrip.setPadding((int)dp(10),(int)dp(7),(int)dp(10),(int)dp(7));statusStrip.setBackground(round(Color.argb(135,7,24,43),18));LinearLayout.LayoutParams stp=new LinearLayout.LayoutParams(-1,-2);stp.bottomMargin=(int)dp(16);body.addView(statusStrip,stp);
-  TextView local=label("●  LOCAL COMMANDS",9,Color.rgb(111,226,190));local.setPadding((int)dp(7),0,(int)dp(9),0);statusStrip.addView(local);
-  View separator=new View(this);separator.setBackgroundColor(Color.argb(70,130,180,215));statusStrip.addView(separator,new LinearLayout.LayoutParams((int)dp(1),(int)dp(16)));
-  TextView free=label("NO API KEY",9,Color.rgb(117,185,236));free.setPadding((int)dp(9),0,(int)dp(7),0);statusStrip.addView(free);
+  LinearLayout body=new LinearLayout(this);body.setOrientation(1);body.setPadding((int)dp(18),(int)dp(12),(int)dp(18),(int)dp(28));sc.addView(body);pageHost.addView(sc);
+  LinearLayout hero=new LinearLayout(this);hero.setOrientation(1);hero.setGravity(Gravity.CENTER);hero.setPadding((int)dp(18),(int)dp(15),(int)dp(18),(int)dp(18));
+  android.graphics.drawable.GradientDrawable heroBg=new android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TL_BR,new int[]{Color.rgb(8,29,53),Color.rgb(7,17,36),Color.rgb(11,25,48)});heroBg.setCornerRadius(dp(26));heroBg.setStroke((int)dp(1),Color.argb(105,70,166,220));hero.setBackground(heroBg);hero.setElevation(dp(5));
+  LinearLayout.LayoutParams hp=new LinearLayout.LayoutParams(-1,-2);hp.bottomMargin=(int)dp(17);body.addView(hero,hp);
+  TextView eyebrow=label("V A Y R I S   /   PERSONAL CORE",9,Color.rgb(106,193,235));eyebrow.setGravity(Gravity.CENTER);eyebrow.setLetterSpacing(.16f);eyebrow.setPadding(0,0,0,(int)dp(2));hero.addView(eyebrow);
+  hero.addView(new NetworkMark(132),new LinearLayout.LayoutParams((int)dp(150),(int)dp(150)));
+  TextView title=label("جاهز أساعدك",23,Color.WHITE);title.setGravity(Gravity.CENTER);title.setTypeface(Typeface.create("sans-serif-black",Typeface.BOLD));title.setPadding(0,(int)dp(1),0,(int)dp(3));hero.addView(title);
+  TextView sub=label("مساعدك الشخصي — أوامر وصوت وتحكم",11,Color.rgb(151,184,211));sub.setGravity(Gravity.CENTER);sub.setPadding(0,0,0,(int)dp(13));hero.addView(sub);
+  LinearLayout statusStrip=new LinearLayout(this);statusStrip.setGravity(Gravity.CENTER);statusStrip.setPadding((int)dp(13),(int)dp(8),(int)dp(13),(int)dp(8));statusStrip.setBackground(round(Color.argb(150,3,13,29),18));hero.addView(statusStrip,new LinearLayout.LayoutParams(-1,-2));
+  TextView local=label("●  LOCAL CORE",9,Color.rgb(113,231,194));local.setPadding((int)dp(4),0,(int)dp(11),0);statusStrip.addView(local);
+  View separator=new View(this);separator.setBackgroundColor(Color.argb(75,150,194,226));statusStrip.addView(separator,new LinearLayout.LayoutParams((int)dp(1),(int)dp(14)));
+  TextView free=label("NO API KEY",9,Color.rgb(127,190,237));free.setPadding((int)dp(11),0,(int)dp(4),0);statusStrip.addView(free);
+  TextView section=label("اختصارات سريعة",15,Color.rgb(226,240,252));section.setTypeface(Typeface.create("sans-serif-semibold",Typeface.BOLD));section.setPadding((int)dp(3),0,0,(int)dp(10));body.addView(section);
   addHomeCard(body,"✦","ابدأ محادثة","اكتب أو اتكلم بطريقتك الطبيعية",()->switchTab("chat"));
   addHomeCard(body,"♫","شغّل الموسيقى","اطلب أغنية أو اسم فنان من Spotify أو جهازك",()->{switchTab("chat");if(input!=null){input.setText("شغل أغنية ");input.setSelection(input.length());}});
   addHomeCard(body,"▦","التطبيقات","افتح تطبيقًا أو نفّذ إجراءً على الشاشة",()->{switchTab("chat");if(input!=null){input.setText("افتح واتساب");input.setSelection(input.length());}});
   addHomeCard(body,"◷","التذكيرات","أنشئ تذكيرًا محليًا على الموبايل",()->reminderDialog());
   addHomeCard(body,"⚙","تخصيص فايرس","الصوت والشخصية والمظهر والخصوصية",()->switchTab("settings"));
-  TextView note=label("فايرس ينفّذ الأوامر المحلية مباشرة، ويطلب تأكيدك قبل الإجراءات الحساسة.",10,Color.rgb(111,137,165));note.setGravity(Gravity.CENTER);note.setPadding((int)dp(8),(int)dp(12),(int)dp(8),0);body.addView(note);
+  TextView note=label("الإجراءات الحساسة تحتاج تأكيدك قبل التنفيذ.",10,Color.rgb(107,137,169));note.setGravity(Gravity.CENTER);note.setPadding((int)dp(8),(int)dp(7),(int)dp(8),0);body.addView(note);
  }
  void addHomeCard(LinearLayout parent,String icon,String title,String desc,Runnable action){
   LinearLayout card=new LinearLayout(this);card.setGravity(Gravity.CENTER_VERTICAL);card.setPadding((int)dp(14),(int)dp(11),(int)dp(14),(int)dp(11));
@@ -189,13 +194,13 @@ public class MainActivity extends Activity {
   void startAnimation(){if(!animating){animating=true;anim.post(tick);}} void stopAnimation(){animating=false;anim.removeCallbacks(tick);}
   protected void onAttachedToWindow(){super.onAttachedToWindow();if(getWindowVisibility()==View.VISIBLE)startAnimation();}
   protected void onWindowVisibilityChanged(int v){super.onWindowVisibilityChanged(v);if(v==View.VISIBLE)startAnimation();else stopAnimation();}
-  protected void onDraw(Canvas c){super.onDraw(c);float x=getWidth()/2f,y=getHeight()/2f,r=Math.min(getWidth(),getHeight())*.42f;if(r<=0)return;
+  protected void onDraw(Canvas c){super.onDraw(c);float x=getWidth()/2f,y=getHeight()/2f,r=Math.min(getWidth(),getHeight())*.34f;if(r<=0)return;
    p.setStyle(Paint.Style.FILL);p.setShader(new RadialGradient(x,y,r*2.15f,new int[]{Color.argb(105,0,157,255),Color.argb(28,0,93,210),Color.TRANSPARENT},null,Shader.TileMode.CLAMP));c.drawCircle(x,y,r*2.15f,p);p.setShader(null);
-   c.save();c.rotate(-24,x,y);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(Math.max(dp(1),r*.018f));p.setColor(Color.argb(105,89,185,255));c.drawOval(x-r*1.45f,y-r*.55f,x+r*1.45f,y+r*.55f,p);p.setStrokeWidth(Math.max(dp(.7f),r*.009f));p.setColor(Color.argb(45,117,205,255));c.drawOval(x-r*1.68f,y-r*.69f,x+r*1.68f,y+r*.69f,p);c.restore();
-   float a=phase,sx1=x+(float)Math.cos(a)*r*1.43f,sy1=y+(float)Math.sin(a)*r*.54f,sx2=x+(float)Math.cos(a+Math.PI)*r*1.43f,sy2=y+(float)Math.sin(a+Math.PI)*r*.54f;
-   p.setStyle(Paint.Style.FILL);p.setColor(Color.argb(70,30,166,255));c.drawCircle(sx1,sy1,r*.25f,p);c.drawCircle(sx2,sy2,r*.25f,p);
+   c.save();c.rotate(-24,x,y);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(Math.max(dp(1),r*.018f));p.setColor(Color.argb(105,89,185,255));c.drawOval(x-r*1.35f,y-r*.50f,x+r*1.35f,y+r*.50f,p);p.setStrokeWidth(Math.max(dp(.7f),r*.009f));p.setColor(Color.argb(45,117,205,255));c.drawOval(x-r*1.45f,y-r*.63f,x+r*1.45f,y+r*.63f,p);c.restore();
+   float a=phase,sx1=x+(float)Math.cos(a)*r*1.22f,sy1=y+(float)Math.sin(a)*r*.46f,sx2=x+(float)Math.cos(a+Math.PI)*r*1.22f,sy2=y+(float)Math.sin(a+Math.PI)*r*.46f;
+   p.setStyle(Paint.Style.FILL);p.setColor(Color.argb(70,30,166,255));c.drawCircle(sx1,sy1,r*.21f,p);c.drawCircle(sx2,sy2,r*.21f,p);
    p.setShader(new RadialGradient(x-r*.22f,y-r*.28f,r*.92f,new int[]{Color.rgb(224,249,255),Color.rgb(88,194,255),Color.rgb(12,111,221),Color.rgb(3,34,105)},new float[]{0f,.22f,.66f,1f},Shader.TileMode.CLAMP));c.drawCircle(x,y,r*.57f,p);p.setShader(null);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(Math.max(dp(1),r*.018f));p.setColor(Color.argb(125,188,235,255));c.drawCircle(x,y,r*.57f,p);
-   p.setStyle(Paint.Style.FILL);p.setShader(new RadialGradient(sx1-r*.035f,sy1-r*.045f,r*.25f,new int[]{Color.WHITE,Color.rgb(93,198,255),Color.rgb(0,92,205)},null,Shader.TileMode.CLAMP));c.drawCircle(sx1,sy1,r*.19f,p);p.setShader(null);p.setShader(new RadialGradient(sx2-r*.035f,sy2-r*.045f,r*.25f,new int[]{Color.WHITE,Color.rgb(93,198,255),Color.rgb(0,92,205)},null,Shader.TileMode.CLAMP));c.drawCircle(sx2,sy2,r*.19f,p);p.setShader(null);p.setColor(Color.argb(125,220,248,255));c.drawCircle(x-r*.19f,y-r*.25f,r*.09f,p);
+   p.setStyle(Paint.Style.FILL);p.setShader(new RadialGradient(sx1-r*.035f,sy1-r*.045f,r*.25f,new int[]{Color.WHITE,Color.rgb(93,198,255),Color.rgb(0,92,205)},null,Shader.TileMode.CLAMP));c.drawCircle(sx1,sy1,r*.17f,p);p.setShader(null);p.setShader(new RadialGradient(sx2-r*.035f,sy2-r*.045f,r*.25f,new int[]{Color.WHITE,Color.rgb(93,198,255),Color.rgb(0,92,205)},null,Shader.TileMode.CLAMP));c.drawCircle(sx2,sy2,r*.17f,p);p.setShader(null);p.setColor(Color.argb(125,220,248,255));c.drawCircle(x-r*.19f,y-r*.25f,r*.09f,p);
   }
   protected void onDetachedFromWindow(){stopAnimation();super.onDetachedFromWindow();}
  }
