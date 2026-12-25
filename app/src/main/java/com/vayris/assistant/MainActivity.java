@@ -330,7 +330,6 @@ public class MainActivity extends Activity {
  void updateModeStatus(){if(status!=null)status.setText("النظام شغّال  •  وضع "+modeArabic());}
  boolean switchModeCommand(String raw){
   String q=raw.toLowerCase(Locale.ROOT).replace("أ","ا").replace("إ","ا").replace("آ","ا").replace("ة","ه").trim();
-  if(!q.startsWith("فايرس")&&!q.startsWith("vayris")&&!q.startsWith("وضع ")&&!q.startsWith("مود "))return false;
   if(!(q.contains("وضع")||q.contains("مود")||q.contains("mode")))return false;
   String m=null;
   if(q.contains("توني")||q.contains("tony")||q.contains("عام"))m="TONY";
@@ -647,7 +646,7 @@ void placePendingCall(){
  }
  String normalizeAppQuery(String value){
   String n=normalizeArabic(value).replaceAll("^(please |the |my |app |application )+","").trim();
-  n=n.replaceAll("^(تطبيق |برنامج )+","").replaceAll(" (app|application|program|تطبيق|الابلكيشن|ابلكيشن)$","").trim();
+  n=n.replaceAll("^(ال)?(تطبيق|برنامج|ابلكيشن) +","").replaceAll(" (app|application|program|تطبيق|الابلكيشن|ابلكيشن)$","").trim();
   return n;
  }
  String[][] appAliases(){
