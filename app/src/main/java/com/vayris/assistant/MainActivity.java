@@ -361,7 +361,7 @@ public class MainActivity extends Activity {
   if(tryNaturalAppLaunch(q))return;
   if(isLaunchRequest(q)){
    String name=q;
-   String[] prefixes={"please open the ","please open ","open the ","open ","please launch ","launch the ","launch ","start the ","start ","run the ","run ","take me to ","ممكن تفتحلي ","ممكن تفتح ","ممكن تشغل ","تفتحلي ","تفتح ","تشغل ","افتحلي ","افتح ","شغللي ","شغلي ","شغل ","شغلّي ","روح على ","روح ","ادخل على ","ادخل ","هاتلي ","هات ","عايز افتح ","عاوز افتح ","نفسي افتح ","عايز اشغل ","عاوز اشغل ","عايز اشغللي ","ادخلني ","دخلني ","تدخلني ","خدني ","روحلي ","اروح على ","اروح ","عايز اروح ","عاوز اروح ","نفسي اروح "};
+   String[] prefixes={"please open the ","please open ","open the ","open ","please launch ","launch the ","launch ","start the ","start ","run the ","run ","take me to ","can you open ","could you open ","can you launch ","could you launch ","abre ","abrir ","ouvre ","ouvrir ","oeffne ","öffne ","starte ","starten ","iniciar ","apri ","ac ","открой ","запусти ","打开 ","打开应用 ","開いて ","ممكن تفتحلي ","ممكن تفتح ","ممكن تشغل ","تفتحلي ","تفتح ","تشغل ","افتحلي ","افتح ","شغللي ","شغلي ","شغل ","شغلّي ","روح على ","روح ","ادخل على ","ادخل ","هاتلي ","هات ","عايز افتح ","عاوز افتح ","نفسي افتح ","عايز اشغل ","عاوز اشغل ","عايز اشغللي ","ادخلني ","دخلني ","تدخلني ","خدني ","روحلي ","اروح على ","اروح ","عايز اروح ","عاوز اروح ","نفسي اروح "};
    for(String prefix:prefixes){if(name.startsWith(prefix)){name=name.substring(prefix.length()).trim();break;}}
    if(name.startsWith("تطبيق "))name=name.substring(7).trim();
    if(name.isEmpty()){addMessage("assistant","عايز تفتح أنهي تطبيق؟");return;}
@@ -657,7 +657,7 @@ void placePendingCall(){
  }
  String extractLaunchTarget(String command){
   String n=normalizeArabic(command);
-  String[] prefixes={"please open the ","please open ","open the ","open ","please launch ","launch the ","launch ","start the ","start ","run the ","run ","take me to ","ممكن تفتحلي ","ممكن تفتح ","ممكن تشغل ","تفتحلي ","تفتح ","تشغل ","افتحلي ","افتح ","افتحي ","فتحلي ","شغللي ","شغلي ","شغل ","وديني ","روح على ","روح ","ادخل على ","ادخل ","هاتلي ","هات ","عايز افتح ","عاوز افتح ","نفسي افتح ","عايز اشغل ","عاوز اشغل ","ادخلني ","دخلني ","تدخلني ","خدني ","روحلي ","اروح على ","اروح "};
+  String[] prefixes={"please open the ","please open ","open the ","open ","please launch ","launch the ","launch ","start the ","start ","run the ","run ","take me to ","can you open ","could you open ","can you launch ","could you launch ","abre ","abrir ","ouvre ","ouvrir ","oeffne ","öffne ","starte ","starten ","iniciar ","apri ","ac ","открой ","запусти ","打开 ","打开应用 ","開いて ","ممكن تفتحلي ","ممكن تفتح ","ممكن تشغل ","تفتحلي ","تفتح ","تشغل ","افتحلي ","افتح ","افتحي ","فتحلي ","شغللي ","شغلي ","شغل ","وديني ","روح على ","روح ","ادخل على ","ادخل ","هاتلي ","هات ","عايز افتح ","عاوز افتح ","نفسي افتح ","عايز اشغل ","عاوز اشغل ","ادخلني ","دخلني ","تدخلني ","خدني ","روحلي ","اروح على ","اروح "};
   for(String prefix:prefixes)if(n.startsWith(prefix)){n=n.substring(prefix.length()).trim();break;}
   return normalizeAppQuery(n);
  }
